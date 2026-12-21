@@ -16,25 +16,26 @@ let calls = 0;
 // 게임(src/data.js call)과 똑같은 순서로 만든 쿼리 문자열이 열쇠
 async function get(p, params = {}) {
   const qs = new URLSearchParams({ path: p, language: 'ko', ...params }).toString();
-  const cached = path.join(CACHE, md5('?' + qs) + '.json');
+  const fresh = (f) => fs.existsSync(f) && Date.now() - fs.statSync(f).mtimeMs < 24 * 3600e3;
+  const cached = [path.join(CACHE, md5('?' + qs) + '.json'), path.join(OUT, md5(qs) + '.json')].find(fresh); // npm start 캐시 또는 지난번 스냅샷 (하루 이내)
   let body;
-  if (fs.existsSync(cached) && Date.now() - fs.statSync(cached).mtimeMs < 24 * 3600e3) body = fs.readFileSync(cached, 'utf8');
+  if (cached) body = fs.readFileSync(cached, 'utf8');
   else {
     if (!key) throw new Error('.env 에 GENRANK_API_KEY 가 없고 캐시도 없음: ' + qs);
     if (calls++) await sleep(7000);
     const { path: _, ...rest } = Object.fromEntries(new URLSearchParams(qs));
     const r = await fetch(`${BASE}${p}?${new URLSearchParams(rest)}`, { headers: { Authorization: `Bearer ${key}` } });
     body = await r.text();
+    if (r.status === 404 && /WEEK_NOT_MEASURED/.test(body)) { console.log('측정 없음(건너뜀)', qs.slice(0, 100)); return null; } // 그 주에 측정 안 한 질문: 게임도 같은 404 를 받음
     if (!r.ok) throw new Error(`GenRank ${r.status}: ${qs} ${body.slice(0, 200)}`);
   }
   files[qs] = md5(qs);
   fs.writeFileSync(path.join(OUT, files[qs] + '.json'), body); // 원문 그대로
-  console.log(cached && fs.existsSync(cached) ? '캐시' : 'API ', qs.slice(0, 100));
+  console.log(cached ? '캐시' : 'API ', qs.slice(0, 100));
   return JSON.parse(body);
 }
 
 const files = {};
-fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 let latest = '';
 for (const m of CONFIG.markets) {
@@ -47,5 +48,6 @@ for (const m of CONFIG.markets) {
     for (const week of weeks) await get(`/questions/${q.slug}/results`, { week }); // 신문 해독은 회차마다
   }
 }
+for (const f of fs.readdirSync(OUT)) if (f !== 'index.json' && !Object.values(files).includes(f.replace('.json', ''))) fs.rmSync(path.join(OUT, f)); // 이번에 안 쓴 옛 파일 정리
 fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify({ created: new Date().toISOString(), latestWeek: latest, files }, null, 1));
 console.log(`\n완료: 응답 ${Object.keys(files).length}개 (GenRank 새 호출 ${calls}번), 최신 측정 주 ${latest} → ${OUT}/`);
