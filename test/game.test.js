@@ -261,6 +261,33 @@ console.log('A 정산 예시:', `${row.name} ${row.r0}위→${row.r1}위, 점수
   assert.deepEqual(s.risk, {}, '회차가 바뀌면 위험도 초기화');
   console.log('위험도 OK');
 }
+// 엔딩: 조건별 판정 + 우선순위
+{
+  const E = CONFIG.endings, base = () => { const s = G.newGame(markets); s.land = 10; return s; };
+  const chickenKey = markets.find((m) => m.q === E.chickenQ).key, otherKey = markets.find((m) => m.q !== E.chickenQ).key;
+  const cases = [
+    ['recall', () => {}],
+    ['partial', (s) => { s.land = CONFIG.seasonGoalLand; }],
+    ['wolf', (s) => { s.stats.stockPnl = 1000; s.stats.shortPnl = 500; }],
+    ['aigod', (s) => { s.stats.quizAsked = 12; s.stats.quizOk = 11; }],
+    ['chicken', (s) => { s.stats.traded[chickenKey] = true; }],
+    ['friend', (s) => { s.stats.helps = E.friendHelps; }],
+    ['cat', (s) => { s.stats.churu = E.catChuru; }],
+    ['conquer', (s) => { s.land = 100; }],
+  ];
+  for (const [want, set] of cases) { const s = base(); set(s); assert.equal(G.pickEnding(s), want, want); }
+  const no = base(); no.stats.traded[chickenKey] = true; no.stats.traded[otherKey] = true; assert.equal(G.pickEnding(no), 'recall', '다른 시장도 거래하면 치킨 교주 아님');
+  const few = base(); few.stats.quizAsked = 2; few.stats.quizOk = 2; assert.equal(G.pickEnding(few), 'recall', '너무 적게 답하면 AI의 신 아님');
+  const both = base(); both.stats.churu = 3; both.stats.helps = 9; assert.equal(G.pickEnding(both), E.priority.indexOf('cat') < E.priority.indexOf('friend') ? 'cat' : 'friend', '우선순위');
+  // 기록이 실제로 쌓이는지: 츄르·돕는 선택·거래·예측
+  const s = G.newGame(markets); s.event = 'cat'; G.chooseEvent(s, 0);
+  assert.deepEqual([s.stats.churu, s.stats.helps, s.deck.includes('cat')], [1, 1, true], '츄르 주면 고양이가 덱으로 돌아옴');
+  G.buy(s, chickenKey, G.tradables(s, chickenKey)[0].id, 1);
+  s.quiz.forEach((x, i) => G.pick(s, i, x.choices[0][0]));
+  const asked = s.quiz.length; G.nextTurn(s);
+  assert.deepEqual([Object.keys(s.stats.traded), s.stats.quizAsked], [[chickenKey], asked]);
+  console.log('엔딩 판정 OK');
+}
 // 시즌 끝까지
 while (!st.ending) G.nextTurn(st);
 console.log('엔딩:', st.ending, '· 현금', st.cash);

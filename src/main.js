@@ -348,6 +348,11 @@ const ENDINGS = {
   recall: { title: '본국 소환', art: '🛸💨', text: '사령관: 실망이다. 당장 돌아와라.' },
   bankrupt: { title: '파산', art: '👽🧹', text: '외계인은 지구 편의점에서 알바를 시작했다.' },
   rival: { title: '라이벌의 승리', art: '👾👑', text: '라이벌 행성이 지구를 먼저 사버렸다.' },
+  wolf: { title: '월가의 늑대', art: '👽🐺📉', text: '남들이 울 때 나는 웃었다. 떨어지는 것도 돈이 된다.' },
+  aigod: { title: 'AI의 신', art: '👽🔮✨', text: '지구 AI가 무슨 말을 할지 나는 이미 알고 있다.' },
+  chicken: { title: '치킨 교주', art: '👽🍗🙏', text: '외식만 판 결과, 나는 치킨 신의 대리인이 되었다.' },
+  friend: { title: '지구인 친구', art: '👽🤝🧑', text: '정복은 못 했지만… 지구인들이 김장하는 날 불러준다.' },
+  cat: { title: '고양이 행성', art: '🐈👑🪐', text: '츄르를 세 번 바쳤다. 이제 지구의 진짜 주인은 고양이다. 나는 집사가 되었다.' },
 };
 
 function viewEnding() {
@@ -548,7 +553,7 @@ app.addEventListener('click', (e) => {
   }
   else if (act === 'restart') { st = G.newGame(st.raw); screen = 'title'; }
   if (st?.ending === 'conquer' && screen === 'market') screen = 'ending';
-  if (screen === 'ending' && prev !== 'ending') { bgm(false); sfx(st.ending === 'conquer' ? 'fanfare' : st.ending === 'bankrupt' ? 'bankrupt' : 'down'); }
+  if (screen === 'ending' && prev !== 'ending') { bgm(false); sfx(st.ending === 'conquer' ? 'fanfare' : st.ending === 'bankrupt' ? 'bankrupt' : ['recall', 'rival'].includes(st.ending) ? 'down' : 'mission'); }
   render();
   if (screen === 'report' && prev !== 'report') { // 정산: 카운트업 + 소리 (금전등록기 → 폭등/폭락 → 임무 결과)
     const r = st.lastReport;

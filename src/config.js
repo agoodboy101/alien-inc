@@ -20,6 +20,16 @@ export const CONFIG = {
   aiQuestions: 3,          // AI별 추천 도청에 쓰는 질문 수 (시장마다 처음 열 때 이 수 + 1번 API 호출)
   boomPnl: 500, // 정산 주식 손익이 +이 이상이면 폭등 연출(흔들림+환호), -이 이하면 폭락 연출(좌절)
   aiCalmRate: 0.6, // AI 전체 추천률이 이 이상이면 "잔잔한 편" 표시
+  // 엔딩: 시즌 끝에 priority 순서대로 처음 맞는 것 (game.js pickEnding). 파산·라이벌 승리는 그 즉시, 지구 100%는 사는 순간
+  endings: {
+    priority: ['conquer', 'cat', 'wolf', 'aigod', 'chicken', 'friend', 'partial', 'recall'],
+    wolfShare: 0.5,        // 월가의 늑대: 공매도 수익이 전체 주식 수익의 이 비율 이상 (전체 수익이 플러스일 때)
+    aigodRate: 0.9,        // AI의 신: 예측 정답률 (0.8은 "순위 그대로"만 찍어도 실제 데이터에서 절반이 달성해서 올림)
+    aigodMin: 12,          // AI의 신: 최소 이만큼은 답해야 함 (6회차 × 3문제 = 18)
+    chickenQ: '외식',      // 치킨 교주: 이 시장(config.markets 의 q)에서만 거래
+    friendHelps: 3,        // 지구인 친구: 긴급 보고에서 돕는 선택(events.js help) 횟수
+    catChuru: 3,           // 고양이 행성(숨겨진 엔딩): 츄르를 바친 횟수
+  },
   // 정산 화면 속보 (실제 순위 변화로만 만든다, game.js breakingNews)
   news: {
     topN: 8,               // 이 순위 안 = 상장. 처음 들어오면 신규 상장, 밖으로 밀리면 상장 폐지 위기

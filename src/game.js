@@ -81,6 +81,7 @@ export function newGame(raw) {
     raw, chapters,
     cash: CONFIG.startCash, pos: {}, land: 0, landSpent: 0, upg: {}, // upg = 산 업그레이드
     mods: {}, pending: {}, event: null, deck: [], // 이벤트 카드 효과 (이번 턴 / 다음 턴)
+    stats: { stockPnl: 0, shortPnl: 0, quizAsked: 0, quizOk: 0, traded: {}, helps: 0, churu: 0 }, // 엔딩 판정용 누적 기록
     risk: {}, // 이번 회차 위험도 (시장 탭을 열면 AI 데이터로 채움)
     rival: { cash: CONFIG.startCash, pos: {}, land: 0 },
     lastReport: null, ending: null,
@@ -111,6 +112,7 @@ export function buy(st, key, id, qty) {
   if (!p || qty <= 0) return '수량을 확인해';
   if (p * qty > st.cash) return '현금이 부족해';
   st.cash -= p * qty;
+  st.stats.traded[key] = true;
   const k = posKey(key, id);
   st.pos[k] = (st.pos[k] || 0) + qty;
   if (st.pos[k] === 0) delete st.pos[k];
@@ -128,6 +130,7 @@ export function sell(st, key, id, qty) {
     .reduce((s, [kk, q]) => { const [a, b] = splitKey(kk); return s - q * priceAt(findBrand(st, a, b), st.turn); }, 0);
   if (shortExposure > assets(st)) return '공매도 한도 초과 (총자산까지만 가능)';
   st.cash += p * qty;
+  st.stats.traded[key] = true;
   st.pos[k] = next;
   if (st.pos[k] === 0) delete st.pos[k];
   return null;
@@ -340,6 +343,7 @@ export function chooseEvent(st, i) {
   const c = optionCost(st, o);
   if (c > st.cash) return '현금이 부족해';
   st.cash -= c;
+  if (o.help) st.stats.helps += 1;
   const r = o.run?.(st);
   st.eventMsg = typeof r === 'string' ? r : ''; // 퀴즈 카드만 결과 문구를 돌려준다 (다른 카드의 run 은 숫자를 돌려줄 수 있음)
   st.event = null;
@@ -422,6 +426,8 @@ export function nextTurn(st) {
   report.quizCash = report.quiz.filter((x) => x.ok).reduce((a, x) => a + Math.round(quizReward(st) * x.mul), 0);
   st.risk = {}; // 위험도는 회차마다 새로 계산
   st.cash += report.divCash + report.rent + report.quizCash;
+  Object.assign(st.stats, { stockPnl: st.stats.stockPnl + report.total, shortPnl: st.stats.shortPnl + report.shortPnl,
+    quizAsked: st.stats.quizAsked + report.quiz.filter((x) => x.pick != null).length, quizOk: st.stats.quizOk + report.quiz.filter((x) => x.ok).length });
   st.lastReport = report;
 
   rivalAct(st);
@@ -443,11 +449,28 @@ export function nextTurn(st) {
       const before = st.land;
       while (!buyLand(st));
       report.autoLand = st.land - before;
-      st.ending = st.land >= 100 ? 'conquer' : st.land >= CONFIG.seasonGoalLand ? 'partial' : 'recall';
+      st.ending = pickEnding(st);
     }
   }
   return report;
 }
+
+// ── 엔딩 판정: 조건별 참/거짓 → config 우선순위에서 처음 맞는 것 ──
+export function endingChecks(st) {
+  const E = CONFIG.endings, s = st.stats, traded = Object.keys(s.traded);
+  const chicken = st.markets.find((m) => m.q === E.chickenQ)?.key;
+  return {
+    conquer: st.land >= 100,
+    cat: s.churu >= E.catChuru,
+    wolf: s.stockPnl > 0 && s.shortPnl >= E.wolfShare * s.stockPnl,
+    aigod: s.quizAsked >= E.aigodMin && s.quizOk / s.quizAsked >= E.aigodRate,
+    chicken: traded.length > 0 && traded.every((k) => k === chicken),
+    friend: s.helps >= E.friendHelps,
+    partial: st.land >= CONFIG.seasonGoalLand,
+    recall: true,
+  };
+}
+export const pickEnding = (st) => { const c = endingChecks(st); return CONFIG.endings.priority.find((k) => c[k]) ?? 'recall'; };
 
 // ── 주간 챌린지: 최신 회차에서 브랜드 하나 찍기 → 다음 회차 데이터가 나오면 실제 점수 변화로 채점 ──
 export const challengeWeek = (raw) => raw[0].weeks.at(-1);

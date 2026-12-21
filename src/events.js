@@ -24,7 +24,7 @@ export const CARDS = [
   { id: 'pigeon', icon: '🐦', title: '도청 장치 고장',
     text: '도청 안테나에 지구 비둘기가 둥지를 틀었다. 알도 세 개 낳았다. 귀엽지만 신호가 안 잡힌다.',
     options: [
-      { label: '비둘기와 공존한다 (이번 회차 에너지 -1)', run: (st) => { st.energy = Math.max(0, st.energy - 1); } },
+      { help: true, label: '비둘기와 공존한다 (이번 회차 에너지 -1)', run: (st) => { st.energy = Math.max(0, st.energy - 1); } },
       { label: `지구 수리공을 부른다 (-${w(E.repair)})`, cost: E.repair },
     ] },
   { id: 'press', icon: '📰', title: '지구인 기자가 냄새를 맡았다',
@@ -60,7 +60,7 @@ export const CARDS = [
   { id: 'snack', icon: '🌶️', title: '떡볶이 중독 사건',
     text: '대원 하나가 지구 떡볶이에 중독되어 회사 카드를 긁었다. 영수증이 우주선 길이만 하다.',
     options: [
-      { label: `다 같이 회식한다 (-${w(E.snack)}, 사기 충전 에너지 +1)`, cost: E.snack, run: (st) => { st.energy += 1; } },
+      { help: true, label: `다 같이 회식한다 (-${w(E.snack)}, 사기 충전 에너지 +1)`, cost: E.snack, run: (st) => { st.energy += 1; } },
       { label: '대원 월급에서 깐다 (아무 일도 없다. 대원이 운다)' },
     ] },
   { id: 'deal', icon: '🏚️', title: '수상한 공인중개사',
@@ -80,7 +80,7 @@ export const CARDS = [
     text: '지구 AI가 점검 중이라 잡음이 사라졌다. 도청이 아주 잘 들린다! 아니면 그냥 쉬어도 되고.',
     options: [
       { label: '도청에 집중한다 (에너지 +2)', run: (st) => { st.energy += 2; } },
-      { label: `대원들 휴가 보낸다 (휴가비 아껴서 +${w(E.rest)})`, run: (st) => { st.cash += E.rest; } },
+      { help: true, label: `대원들 휴가 보낸다 (휴가비 아껴서 +${w(E.rest)})`, run: (st) => { st.cash += E.rest; } },
     ] },
   { id: 'lottery', icon: '🎰', title: '지구 복권 판매점',
     text: '지구인들은 종이 쪼가리를 사고 "이번엔 진짜다"라고 중얼거린다. 확률을 계산해 봤다. …우리 행성 수학이 틀린 건가?',
@@ -99,7 +99,8 @@ export const CARDS = [
   { id: 'cat', icon: '🐈', title: '지구 고양이의 우주선 점령',
     text: '고양이가 조종석에 앉아 비켜주지 않는다. 버튼을 하나씩 앞발로 밀어 떨어뜨리고 있다. 지구 최강의 생명체다.',
     options: [
-      { label: `츄르를 바친다 (-${w(E.cat)}, 고양이가 안테나를 지켜준다: 에너지 +1)`, cost: E.cat, run: (st) => { st.energy += 1; } },
+      { help: true, label: `츄르를 바친다 (-${w(E.cat)}, 고양이가 안테나를 지켜준다: 에너지 +1)`, cost: E.cat,
+        run: (st) => { st.energy += 1; st.stats.churu += 1; st.deck.splice(Math.max(0, st.deck.length - 1), 0, 'cat'); } }, // 맛을 본 고양이는 곧 다시 온다
       { label: '억지로 내쫓는다 (안테나 할큄: 에너지 -1)', run: (st) => { st.energy = Math.max(0, st.energy - 1); } },
     ] },
   { id: 'subscribe', icon: '🏠', title: '지구 청약 당첨',
@@ -107,7 +108,7 @@ export const CARDS = [
     options: [
       { label: `계약금을 낸다 (-${w(E.subscribe)}, 다음 회차 땅값 ${landPct(E.subscribeMul)})`, cost: E.subscribe,
         run: (st) => mul(st.pending, 'landMul', E.subscribeMul) },
-      { label: '포기한다 (아무 일도 없다. 다른 지구인이 기뻐한다)' },
+      { help: true, label: '포기한다 (아무 일도 없다. 다른 지구인이 기뻐한다)' },
     ] },
   { id: 'momcall', icon: '📱', title: '엄마의 영상통화',
     text: '엄마다. "밥은 먹고 다니니? 더듬이가 왜 이렇게 말랐어!" 통화가 길어질 것 같다.',
