@@ -55,7 +55,7 @@ function challengeBox() {
   const c = loadCh(), wk = G.challengeWeek(st.raw);
   if (c) {
     const res = G.judgeChallenge(st.raw, c);
-    if (!res) return `<div class="challenge"><h3>${ico('hud-calendar')} 이번 주 챌린지</h3><p>${esc(c.week)} 회차에 <b>${esc(c.name)}</b>(점수 ${c.s0})를 찍었다.</p><p class="dim">다음 회차 데이터가 나오면 결과 공개 (GenRank 는 매주 갱신)</p></div>`;
+    if (!res) return `<div class="challenge"><h3>${ico('hud-calendar')} 이번 주 챌린지</h3><p>${esc(c.week)} 회차에 <b>${esc(c.name)}</b>(점수 ${c.s0})를 찍었다.</p><p class="dim">다음 회차 데이터가 나오면 결과 공개 (GenRank 는 매주 갱신)</p><button data-act="chCal">달력에 결과 확인 알림 추가</button></div>`;
     return `<div class="challenge"><h3>${ico('hud-calendar')} 챌린지 결과 (${esc(res.week1)})</h3>
       ${res.void ? `<p><b>${esc(c.name)}</b>: 채점 불가 (순위 밖이거나 방법론 버전이 바뀜)</p>`
         : `<p><b>${esc(c.name)}</b> ${rk(res.r0)}→${rk(res.r1)}, 점수 ${res.s0}→${res.s1} <b class="${res.pct >= 0 ? 'g' : 'r'}">${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(1)}%</b></p><p>${res.pct > 0 ? '역시 내 촉은 우주 최강!' : '지구인 AI는 알다가도 모르겠군…'}</p>`}
@@ -66,6 +66,25 @@ function challengeBox() {
     <button data-act="chPick">찍기</button></div>`;
 }
 
+// 이번 주 발견: 최신 회차 실제 데이터로 만든 사실 + 근거 숫자 (game.js weeklyFinds)
+function findsBox() {
+  const f = G.weeklyFinds(st.raw);
+  if (!f.length) return '';
+  return `<div class="challenge"><h3>${ico('hud-headset')} 이번 주 발견 (${esc(G.challengeWeek(st.raw))} 측정)</h3>${f.map((x) => `<p>${esc(x.text)}<br><span class="dim">근거: ${esc(x.why)}</span></p>`).join('')}<p class="dim">GenRank AI 추천 점수 기준이며 품질·판매 순위가 아닙니다.</p></div>`;
+}
+// 달력 알림(.ics): 찍은 회차 + 8일 (다음 회차는 7일 뒤, 데이터는 보통 그다음 날 나옴)
+function challengeIcs(c) {
+  const day = (n) => { const d = new Date(c.week + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10).replace(/-/g, ''); };
+  const t = (x) => String(x).replace(/[\\,;]/g, (m) => '\\' + m); // ics 글자 이스케이프
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//alien-inc//challenge//KO', 'BEGIN:VEVENT', `UID:${c.week}-${c.id}@alien-inc`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;VALUE=DATE:${day(8)}`, `DTEND;VALUE=DATE:${day(9)}`,
+    `SUMMARY:${t(`에일리언 주식회사 챌린지 결과 확인 (${c.name})`)}`, `DESCRIPTION:${t(`${c.week} 회차에 찍은 ${c.name}의 다음 회차 GenRank 점수 확인하기`)}`,
+    `URL:${location.origin}/`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'alien-challenge.ics'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 function viewTitle() {
   return `<div class="cover"><img class="ufo" src="${IMG.ufo}" alt="" aria-hidden="true"><section class="center vcenter">
     <div class="logo"><img class="head" src="${IMG['alien-head']}" alt=""> 에일리언 주식회사</div>
@@ -74,6 +93,7 @@ function viewTitle() {
     <p>무력은 실패했다. 이제 <b>돈으로 정복한다.</b></p>
     <button class="big" data-act="start">시즌 모드 시작</button>
     <p class="press" aria-hidden="true">▶ PRESS START</p>
+    ${findsBox()}
     ${challengeBox()}
     ${dexBox()}
     ${IS_MOCK ? '<p class="mock">테스트 데이터로 실행 중</p>' : ''}
@@ -580,6 +600,7 @@ app.addEventListener('click', (e) => {
     saveCh({ market: key, id, name: b.name, week: wk, s0: b.scores[m.weeks.indexOf(wk)] });
   }
   else if (act === 'chNew') saveCh(null);
+  else if (act === 'chCal') { const c = loadCh(); if (c) challengeIcs(c); return; }
   else if (act === 'upg') { const err = G.buyUpgrade(st, el.dataset.k); sfx(err ? 'error' : 'land'); return say(err || `${CONFIG.upgrades[el.dataset.k].name} 장착!`); }
   else if (act === 'land') {
     const msg = G.buyLand(st);

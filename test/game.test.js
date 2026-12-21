@@ -292,3 +292,15 @@ console.log('A 정산 예시:', `${row.name} ${row.r0}위→${row.r1}위, 점수
 while (!st.ending) G.nextTurn(st);
 console.log('엔딩:', st.ending, '· 현금', st.cash);
 console.log('OK');
+// 이번 주 발견: 같은 메이저 버전 회차끼리만 비교
+{
+  const raw = [{ key: 'k', label: '카페', weeks: ['W1', 'W2', 'W3'], versions: ['7.0', '7.1', '7.2'], brands: [
+    { id: 'a', name: 'A', scores: [100, 110, 120.5], ranks: [1, 1, 1] },
+    { id: 'b', name: 'B', scores: [90, 95, 80], ranks: [2, 2, 2] },
+    { id: 'c', name: 'C', scores: [null, 50, 53], ranks: [null, 3, 3] }] }];
+  const f = G.weeklyFinds(raw);
+  assert.deepEqual(f.map((x) => x.why), ['110 → 120.5 (+10.5)', '95 → 80 (-15)', 'W1 회차부터 계속 1위']);
+  raw[0].versions = ['4.3', '4.3', '7.0']; // 버전이 바뀐 회차는 비교 안 함
+  assert.deepEqual(G.weeklyFinds(raw), []);
+  console.log('이번 주 발견 OK');
+}

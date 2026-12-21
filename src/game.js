@@ -482,3 +482,28 @@ export function judgeChallenge(raw, c) {
   if (major(m.versions?.[i]) !== major(m.versions?.[i + 1]) || s0 == null || s1 == null) return { void: true, week1: m.weeks[i + 1] };
   return { week1: m.weeks[i + 1], s0, s1, r0: b.ranks[i], r1: b.ranks[i + 1], pct: ((s1 - s0) / s0) * 100 };
 }
+
+// ── 이번 주 발견 (표지): 최신 회차 실제 점수·순위로 만든 사실 문장 + 근거 숫자. 지난 회차와 방법론 메이저 버전이 같을 때만 비교 (규칙 8) ──
+export function weeklyFinds(raw) {
+  const out = [];
+  let up = null, down = null, streak = null;
+  for (const m of raw) {
+    const n = m.weeks.length - 1, p = n - 1;
+    const same = p >= 0 && major(m.versions?.[p]) === major(m.versions?.[n]);
+    for (const b of m.brands) {
+      const s0 = b.scores[p], s1 = b.scores[n];
+      if (same && s0 != null && s1 != null) {
+        const d = Math.round((s1 - s0) * 10) / 10, x = { m, b, s0, s1, d };
+        if (d > 0 && (!up || d > up.d)) up = x;
+        if (d < 0 && (!down || d < down.d)) down = x;
+      }
+      let k = 0;
+      while (n - k >= 0 && b.ranks[n - k] === 1 && major(m.versions?.[n - k]) === major(m.versions?.[n])) k++;
+      if (k >= 2 && (!streak || k > streak.k)) streak = { m, b, k, from: m.weeks[n - k + 1] };
+    }
+  }
+  if (up) out.push({ text: `${up.b.name}, ${up.m.label}에서 AI 추천 점수가 가장 크게 올랐다`, why: `${up.s0} → ${up.s1} (+${up.d})` });
+  if (down) out.push({ text: `${down.b.name}, ${down.m.label}에서 AI 추천 점수가 가장 크게 내렸다`, why: `${down.s0} → ${down.s1} (${down.d})` });
+  if (streak) out.push({ text: `${streak.b.name}, ${streak.m.label} AI 추천 1위 ${streak.k}회차 연속`, why: `${streak.from} 회차부터 계속 1위` });
+  return out;
+}
