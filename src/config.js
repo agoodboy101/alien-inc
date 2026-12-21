@@ -53,15 +53,15 @@ export const CONFIG = {
     strong: 2,             // 합이 이 이상이고 반대(-1) 신호가 없으면 '강함'
   },
   energyPerTurn: 3,        // 턴마다 쓸 수 있는 도청 에너지 (차트는 무료, 추가 정보에만 씀)
-  landBaseCost: 300,       // 지구 1% 가격 (밸런스 시뮬, 카페·AI 시장 기준: 안 하면 ~40% 실패, 1위만 사도 ~66%, 완벽하면 100%)
+  landBaseCost: 260,       // 지구 1% 가격 (2026-12-22 밸런스 패치, 실제 데이터 시뮬: 안 함 → 소환, 1위만 → 소환 72%, 추세 → 부분 정복 56%·정복 44%, 완벽 → 정복)
   landCostGrowth: 0,       // 1% 살 때마다 다음 1% 가격 상승률 (0 = 고정가. 올리면 정복이 급격히 어려워짐)
-  seasonGoalLand: 50,      // 시즌 목표 매입률(%) — 못 채우면 소환 엔딩
+  seasonGoalLand: 80,      // 시즌 목표 매입률(%) — 못 채우면 소환 엔딩 (50 이던 때는 거의 모든 플레이가 부분 정복)
   missionReward: 1500,     // 임무 성공 보상
   rivalLandShare: 0.4,     // 라이벌이 매 턴 현금 중 땅에 쓰는 비율
   predictReward: 500,      // 예측 문제 정답 1개당 보상
   dividend: [30, 20, 10],  // 보유 브랜드가 TOP3일 때 1주당 배당 (1위, 2위, 3위)
   landRent: 10,            // 지구 1%당 매 턴 임대료
-  // 업그레이드 상점 (한 번씩만 구매). 땅 1% = landBaseCost 라서 가격 ÷ 300 = 땅 몇 % 를 포기하는지
+  // 업그레이드 상점 (한 번씩만 구매). 땅 1% = landBaseCost 라서 가격 ÷ landBaseCost = 땅 몇 % 를 포기하는지
   upgrades: {
     antenna: { name: '📡 도청 장치 강화', desc: '매 회차 에너지 +1', cost: 1500 },
     decoder: { name: '🔓 해독기', desc: 'ChatGPT 추천은 에너지 없이 항상 공개', cost: 1200 },
