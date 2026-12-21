@@ -353,17 +353,19 @@ function viewReport() {
   </section>${footer(r.week, r.version)}`;
 }
 
+// 진엔딩 말고는 전용 그림 없이: 기존 외계인 그림 + 기분(움직임·색) + 소품 이모지 3칸(머리 위·오른쪽·왼쪽) + 말풍선
+const scene = (mood, props, say, extra = '') => `<div class="end-scene ${mood}"><img class="end-alien" src="${IMG.alien}" alt="외계인">${props.map((p, i) => p ? `<span class="prop p${i}" aria-hidden="true">${p}</span>` : '').join('')}${extra}<span class="end-say">${say}</span></div>`;
 const ENDINGS = {
   conquer: { hint: '지구를 전부 사면…', title: '지구 정복 100%', art: `<img class="story-img" src="${conquerImg}" alt="연단 위에서 두 팔 벌린 외계인과 절하는 지구인들">`, text: '이제 치킨은 전부 내 것이다…' },
-  partial: { hint: '목표 매입률은 넘겼는데…', title: '부분 정복', art: '👽🚩', text: '다음 시즌에 마저 사주마.' },
-  recall: { hint: '목표를 못 채우면…', title: '본국 소환', art: '🛸💨', text: '사령관: 실망이다. 당장 돌아와라.' },
-  bankrupt: { hint: '돈이 바닥나면…', title: '파산', art: '👽🧹', text: '외계인은 지구 편의점에서 알바를 시작했다.' },
-  rival: { hint: '라이벌이 먼저 다 사면…', title: '라이벌의 승리', art: '👾👑', text: '라이벌 행성이 지구를 먼저 사버렸다.' },
-  wolf: { hint: '떨어질 때 버는 쪽이 더 많다면…', title: '월가의 늑대', art: '👽🐺📉', text: '남들이 울 때 나는 웃었다. 떨어지는 것도 돈이 된다.' },
-  aigod: { hint: '예측을 거의 다 맞히면…', title: 'AI의 신', art: '👽🔮✨', text: '지구 AI가 무슨 말을 할지 나는 이미 알고 있다.' },
-  chicken: { hint: '한 시장만 사랑하면…', title: '치킨 교주', art: '👽🍗🙏', text: '외식만 판 결과, 나는 치킨 신의 대리인이 되었다.' },
-  friend: { hint: '긴급 보고 때 착하게 굴면…', title: '지구인 친구', art: '👽🤝🧑', text: '정복은 못 했지만… 지구인들이 김장하는 날 불러준다.' },
-  cat: { hint: '지구 최강의 생명체에게 계속 잘 보이면…', title: '고양이 행성', art: '🐈👑🪐', text: '츄르를 세 번 바쳤다. 이제 지구의 진짜 주인은 고양이다. 나는 집사가 되었다.' },
+  partial: { hint: '목표 매입률은 넘겼는데…', title: '부분 정복', art: scene('happy', ['🚩', '🗺️', '✌️'], '절반은 내 거다!'), text: '다음 시즌에 마저 사주마.' },
+  recall: { hint: '목표를 못 채우면…', title: '본국 소환', art: scene('sad', ['🛸', '💦', '📦'], '짐 싸는 중…'), text: '사령관: 실망이다. 당장 돌아와라.' },
+  bankrupt: { hint: '돈이 바닥나면…', title: '파산', art: scene('gray', ['🧢', '🧹', '🏪'], '어서오세요~'), text: '외계인은 지구 편의점에서 알바를 시작했다.' },
+  rival: { hint: '라이벌이 먼저 다 사면…', title: '라이벌의 승리', art: scene('sad tiny', ['👑', '', '😭'], '내 지구…', `<img class="end-rival" src="${IMG['hud-rival']}" alt="승리한 라이벌 외계인">`), text: '라이벌 행성이 지구를 먼저 사버렸다.' },
+  wolf: { hint: '떨어질 때 버는 쪽이 더 많다면…', title: '월가의 늑대', art: scene('happy', ['🕶️', '📉', '💰'], '아우~ 공매도!'), text: '남들이 울 때 나는 웃었다. 떨어지는 것도 돈이 된다.' },
+  aigod: { hint: '예측을 거의 다 맞히면…', title: 'AI의 신', art: scene('glow', ['✨', '🔮', '📡'], '다음 주 1위는…'), text: '지구 AI가 무슨 말을 할지 나는 이미 알고 있다.' },
+  chicken: { hint: '한 시장만 사랑하면…', title: '치킨 교주', art: scene('happy', ['🍗', '🙏', '🍗'], '치킨은 진리다'), text: '외식만 판 결과, 나는 치킨 신의 대리인이 되었다.' },
+  friend: { hint: '긴급 보고 때 착하게 굴면…', title: '지구인 친구', art: scene('happy', ['🥬', '🤝', '🧑‍🌾'], '김장 도와줄게!'), text: '정복은 못 했지만… 지구인들이 김장하는 날 불러준다.' },
+  cat: { hint: '지구 최강의 생명체에게 계속 잘 보이면…', title: '고양이 행성', art: scene('tiny', ['', '🐈', '🪐'], '…집사 1호입니다', '<span class="end-cat" aria-hidden="true">👑<br>🐈</span>'), text: '츄르를 세 번 바쳤다. 이제 지구의 진짜 주인은 고양이다. 나는 집사가 되었다.' },
 };
 
 function viewEnding() {
@@ -580,7 +582,12 @@ function boot() {
   error = ''; slow = false; screen = 'loading'; render();
   const t = setTimeout(() => { slow = true; if (screen === 'loading' && !error) render(); }, 8000);
   loadMarkets()
-    .then((markets) => { st = G.newGame(markets); screen = 'title'; })
+    .then((markets) => {
+      st = G.newGame(markets); screen = 'title';
+      // 테스트용 (mock 전용): ?ending=wolf 처럼 주소에 붙이면 그 엔딩 화면으로 바로 간다. 실제 데이터에선 무시
+      const end = IS_MOCK && new URLSearchParams(location.search).get('ending');
+      if (end && ENDINGS[end]) { st.ending = end; if (end === 'conquer') st.land = 100; saveDex(end); screen = 'ending'; }
+    })
     .catch((e) => { console.error(e); error = e.message || '알 수 없는 오류'; })
     .finally(() => { clearTimeout(t); render(); });
 }
