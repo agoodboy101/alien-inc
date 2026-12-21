@@ -18,6 +18,7 @@ GenRank.com 개발·영상 공모전 2027 (개발 부문) 출품작. 마감 2027
 - `src/events.js` 긴급 보고(이벤트 카드) 내용, `src/sfx.js` 효과음·배경음악 (Web Audio 합성, 음원 파일 없음)
 - `assets/*.webp` 그림 (main.js 에서 `IMG['이름']` 으로 꺼내 씀)
 - `api/genrank.js` Vercel 서버 함수: API 키 보관, 허용 경로만 프록시, CDN 캐시
+- `scripts/prerender.js` 검색 노출용 정적 페이지 (npm run build 끝에 실행): public/snapshot 으로 /market·/brand·/question 페이지, 첫 화면 메타·본문, robots.txt, sitemap.xml, og.png 생성. 새 API 호출 없음
 - `test/game.test.js` 검사 (`npm test`), `test/balance.js` 밸런스 시뮬레이터
 - `API_NOTES.md` 우리가 쓰는 API 요약. `docs/genrank-openapi.json`(전체 명세), `docs/genrank-api.md` 는 로컬에만 (커밋 제외)
 

@@ -448,8 +448,7 @@ function countUp(ms = 1400) {
 }
 
 // AI 이름은 텍스트만 (로고 X). 모르는 AI 는 id 끝부분
-const AI_NAME = { 'openai/gpt-6-luna': 'ChatGPT', 'anthropic/claude-haiku-5.5': 'Claude', 'google/gemini-3.6-flash': 'Gemini 3.6', 'google/gemini-3.5-flash-lite': 'Gemini 3.5 Lite',
-  'serpapi/bing-copilot': 'Bing Copilot', 'serpapi/google-ai-mode': '구글 AI 모드', 'serpapi/google-ai-overview': '구글 AI 개요', 'serpapi/naver-ai-mode': '네이버 AI 탭', 'serpapi/naver-ai-overview': '네이버 AI 브리핑' };
+const AI_NAME = CONFIG.aiNames;
 async function fillAiVotes() {
   const id = st.selected, wk = week();
   try {

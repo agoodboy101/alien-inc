@@ -259,3 +259,8 @@ td .ico { width: 26px; height: 26px; }
 }
 /* 말풍선 앞 사령관 얼굴 (commander.webp 위쪽만 동그랗게) */
 .boss { width: 2.6em; height: 2.6em; object-fit: cover; object-position: top; vertical-align: middle; margin-right: 6px; border-radius: 50%; border: 2px solid #000; background: var(--panel2); }
+/* 검색 노출용 정적 페이지 (scripts/prerender.js) */
+.seo { max-width: 860px; margin: 0 auto; padding: 16px; line-height: 1.6; }
+.seo a { color: var(--gold); }
+.seo table { border-collapse: collapse; width: 100%; }
+.seo th, .seo td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
