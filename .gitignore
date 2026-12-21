@@ -5,3 +5,4 @@ dist
 !.env.example
 !.env.mock
 docs/genrank-api.md
+docs/genrank-openapi.json
