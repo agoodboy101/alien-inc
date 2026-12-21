@@ -56,14 +56,15 @@ function challengeBox() {
 }
 
 function viewTitle() {
-  return `<section class="center vcenter">
+  return `<div class="cover"><div class="ufo" aria-hidden="true">🛸</div><section class="center vcenter">
     <div class="logo">👽 에일리언 주식회사</div>
     <p class="intro">지구 AI들의 <b>실제 브랜드 추천 순위(GenRank)</b>로 하는 주식 게임</p>
     <p>무력은 실패했다. 이제 <b>돈으로 정복한다.</b></p>
     <button class="big" data-act="start">시즌 모드 시작</button>
+    <p class="press" aria-hidden="true">▶ PRESS START</p>
     ${challengeBox()}
     ${IS_MOCK ? '<p class="mock">테스트 데이터로 실행 중</p>' : ''}
-  </section>${footer()}`;
+  </section></div>${footer()}`;
 }
 
 // end=true 면 스토리 위로 화면이 어두워지며 타이틀 등장

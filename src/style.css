@@ -194,3 +194,21 @@ td .ico { width: 26px; height: 26px; }
   .next { width: 100%; }
   .logo { font-size: 28px; }
 }
+/* 표지: 아래에서 떠오르는 지구 + 날아가는 UFO + 오락실 로고 */
+.cover { position: relative; overflow: hidden; min-height: calc(100vh - 32px);
+  background: linear-gradient(rgba(7, 13, 38, .1), rgba(7, 13, 38, .55)), url('../assets/earth-strip.webp') center bottom / max(100%, 1100px) auto no-repeat; }
+.cover .logo { font-size: 56px; font-weight: bold; margin-bottom: 20px;
+  text-shadow: 3px 3px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 0 6px 0 var(--gd), 0 0 24px rgba(107, 227, 90, .6); }
+.cover .intro, .cover .vcenter > p { text-shadow: 2px 2px 0 #000; }
+.cover .intro { max-width: 640px; }
+.cover button.big { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 4px 0 var(--gd), 0 0 28px rgba(107, 227, 90, .8); } }
+.press { color: var(--gold); letter-spacing: 3px; margin: 14px 0 0; animation: blinkq 1s steps(2) infinite; }
+.cover .challenge { background: rgba(14, 24, 56, .9); border-radius: 8px; }
+.ufo { position: absolute; top: 10%; left: -80px; font-size: 48px; animation: ufo 16s linear infinite; filter: drop-shadow(0 0 10px rgba(107, 227, 90, .7)); }
+@keyframes ufo {
+  0% { transform: translate(0, 0) rotate(-6deg); } 25% { transform: translate(30vw, 24px) rotate(6deg); }
+  50% { transform: translate(55vw, -8px) rotate(-6deg); } 75% { transform: translate(80vw, 18px) rotate(6deg); }
+  100% { transform: translate(calc(100vw + 160px), 0) rotate(-6deg); } }
+@media (max-width: 600px) { .cover .logo { font-size: 32px; } .ufo { font-size: 32px; } }
+@media (prefers-reduced-motion: reduce) { .cover *, .ufo { animation: none !important; } }
