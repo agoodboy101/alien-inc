@@ -312,6 +312,7 @@ function viewMarket() {
     ${footer()}`;
 }
 
+const NEWS = { new: '🎉 [신규 상장]', drop: '⚠️ [상장 폐지 위기]', surge: '🚀 [급등]' };
 function viewReport() {
   const r = st.lastReport, cnt = (v) => `data-to="${v}" data-won`; // 숫자 카운트업 대상
   const mood = r.total >= CONFIG.boomPnl ? 'boom' : r.total <= -CONFIG.boomPnl ? 'crash' : '';
@@ -322,6 +323,7 @@ function viewReport() {
       × ${x.qty > 0 ? x.qty : `공매도 ${-x.qty}`}주</td><td class="${x.pnl >= 0 ? 'g' : 'r'}">${won(x.pnl)}</td></tr>`).join('')}</table>` : '<p class="dim">보유 종목이 없었다.</p>'}
     ${mood ? `<div class="react"><img src="${IMG.alien}" alt=""><span>${mood === 'boom' ? '꺄오! 지구 AI가 내 편이다!!' : '으아… 우주선 할부금이…'}</span></div>` : ''}
     <p>주식 손익 <b class="${r.total >= 0 ? 'g' : 'r'}" ${cnt(r.total)}>${won(r.total)}</b></p>
+    ${r.news?.length ? `<div class="breaking"><h3>📺 지구 AI 속보</h3>${r.news.map((n) => `<p class="news-${n.kind}">${NEWS[n.kind]} <b>${esc(n.name)}</b> <span class="dim">${esc(n.market)}</span> ${rk(n.r0)} → <b>${rk(n.r1)}</b>${n.held ? ' <b class="g">· 내 종목!</b>' : ''}</p>`).join('')}</div>` : ''}
     ${r.quiz.length ? `<h3>🔮 예측 결과</h3><table>${r.quiz.map((x) => {
       const name = (v) => x.choices.find(([c]) => c === v)?.[1] ?? '-';
       return `<tr><td>${esc(x.text)}</td><td>내 답: ${esc(name(x.pick))}</td><td>정답: ${esc(x.ans == null ? '없음' : name(x.ans))}</td>

@@ -230,6 +230,17 @@ console.log('A 정산 예시:', `${row.name} ${row.r0}위→${row.r1}위, 점수
   assert.equal(s3.parts[1].text, 'AI 6곳 중 2곳 추천 (지난 회차 기록 없음)');
   console.log('종합 신호 OK');
 }
+// 속보: 실제 순위 변화로만
+{
+  const N = CONFIG.news.topN;
+  const s = { pos: {}, markets: [{ key: 'k', name: 'M', brands: [
+    { id: 'a', name: 'A', ranks: [N + 3, N + 2, 2] },   // 처음 TOP N → 신규 상장
+    { id: 'b', name: 'B', ranks: [1, 2, N + 1] },       // TOP N 밖으로 → 폐지 위기
+    { id: 'c', name: 'C', ranks: [3, N, N - 3] },       // 3계단 상승 → 급등
+    { id: 'd', name: 'D', ranks: [4, 4, 4] } ] }] };
+  assert.deepEqual(G.breakingNews(s, 1).map((n) => `${n.kind}:${n.name}`).sort(), ['drop:B', 'new:A', 'surge:C']);
+  console.log('속보 OK');
+}
 // 시즌 끝까지
 while (!st.ending) G.nextTurn(st);
 console.log('엔딩:', st.ending, '· 현금', st.cash);

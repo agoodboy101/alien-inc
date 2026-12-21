@@ -212,3 +212,9 @@ td .ico { width: 26px; height: 26px; }
   100% { transform: translate(calc(100vw + 160px), 0) rotate(-6deg); } }
 @media (max-width: 600px) { .cover .logo { font-size: 32px; } .ufo { font-size: 32px; } }
 @media (prefers-reduced-motion: reduce) { .cover *, .ufo { animation: none !important; } }
+
+/* 정산 속보 (실제 순위 변화) */
+.breaking { text-align: left; background: #2a0f12; border: 3px solid #000; border-left: 6px solid var(--r); padding: 8px 12px; margin: 12px 0; animation: fadein .6s .4s both; }
+.breaking h3 { margin: 0 0 6px; color: var(--r); animation: blinkq 1s 3; }
+.breaking p { margin: 4px 0; }
+.news-new b:first-of-type, .news-surge b:first-of-type { color: var(--g); }

@@ -361,6 +361,19 @@ function reform(st) {
   return { from, to: st.chapters[st.chapter].v, chapter: st.chapter + 1, rows };
 }
 
+// ── 속보: t → t+1 실제 순위 변화 (모든 시장). 같은 챕터 안에서만 본다 (방법론이 같아야 비교 가능) ──
+export function breakingNews(st, t) {
+  const N = CONFIG.news.topN, inTop = (r) => r != null && r <= N, out = [];
+  for (const m of st.markets) for (const b of m.brands) {
+    const r0 = b.ranks?.[t], r1 = b.ranks?.[t + 1], held = !!st.pos[posKey(m.key, b.id)];
+    const base = { market: m.name, name: b.name, r0, r1, held };
+    if (inTop(r1) && b.ranks.slice(0, t + 1).every((r) => !inTop(r))) out.push({ ...base, kind: 'new' });
+    else if (inTop(r0) && !inTop(r1)) out.push({ ...base, kind: 'drop' });
+    else if (r0 != null && r1 != null && r0 - r1 >= CONFIG.news.surge) out.push({ ...base, kind: 'surge' });
+  }
+  return out.sort((a, b) => b.held - a.held || (a.r1 ?? 99) - (b.r1 ?? 99)).slice(0, CONFIG.news.max); // 내 종목 → 표에 보이는 높은 순위 먼저
+}
+
 // ── 다음 회차 ─────────────────────────────────────
 export function nextTurn(st) {
   const t = st.turn;
@@ -379,6 +392,7 @@ export function nextTurn(st) {
     report.total += pnl;
     if (q < 0) report.shortPnl += pnl;
   }
+  report.news = breakingNews(st, t);
   if (t === st.start) rivalAct(st); // 라이벌 첫 투자
   st.turn += 1;
 
