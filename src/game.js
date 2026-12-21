@@ -1,0 +1,384 @@
+// 게임 규칙 (화면과 분리된 순수 로직)
+import { CONFIG } from './config.js';
+import { CARDS } from './events.js';
+
+// ── 가격 ──────────────────────────────────────────
+// 점수가 없는 주(top 밖)는 가장 가까운 이전 점수를 쓴다.
+export function scoreAt(brand, t) {
+  for (let i = t; i >= 0; i--) if (brand.scores[i] != null) return brand.scores[i];
+  return null;
+}
+export const priceAt = (brand, t) => {
+  const s = scoreAt(brand, t);
+  return s == null ? null : Math.round(s * CONFIG.priceScale);
+};
+export const findBrand = (st, key, id) => st.markets.find((m) => m.key === key)?.brands.find((b) => b.id === id);
+
+// 이번 턴에 거래 가능한 종목 (점수 높은 순)
+export function tradables(st, key) {
+  const m = st.markets.find((x) => x.key === key);
+  return m.brands.filter((b) => b.scores[st.turn] != null).sort((a, b) => b.scores[st.turn] - a.scores[st.turn])
+    .filter((b, i) => i < CONFIG.maxBrands || st.pos[posKey(key, b.id)]); // 상위 N개만, 단 보유 종목은 팔 수 있게 남김
+}
+
+// ── 상태 ──────────────────────────────────────────
+// GenRank 점수는 방법론 메이저 버전이 다르면 비교 불가 → 같은 메이저 버전 회차끼리 묶어 챕터로 만든다.
+export const major = (v) => (v == null ? null : String(v).split('.')[0]);
+function pickSeasonWeeks(markets) {
+  const common = markets[0].weeks.filter((w) => markets.every((m) => m.weeks.includes(w)));
+  const verOf = (w) => major(markets[0].versions?.[markets[0].weeks.indexOf(w)]);
+  const blocks = [];
+  for (const w of common) {
+    const v = verOf(w);
+    if (v == null) continue;
+    if (blocks.length && blocks.at(-1).v === v) blocks.at(-1).weeks.push(w);
+    else blocks.push({ v, weeks: [w] });
+  }
+  return blocks.filter((b) => b.weeks.length >= 2); // 챕터 = 2회차 이상인 버전 블록 (시간 순)
+}
+
+// 챕터 안에서: 앞쪽 lookback 회차는 차트용, 나머지가 플레이 회차
+function span(len) {
+  const start = Math.max(0, Math.min(CONFIG.lookback, len - 1 - CONFIG.minTurns));
+  return { start, turns: Math.min(CONFIG.seasonTurns, len - 1 - start) };
+}
+
+// 튜토리얼용 연습 게임: 시즌 시작 직전 회차(차트로 이미 보이는 과거)에서 한 턴만 → 실전 결과를 미리 알 수 없다
+// 실전과 완전히 따로라서 연습에서 쓴 돈은 실전에 영향 없음
+export function newPractice(raw) {
+  const st = newGame(raw);
+  if (st.start > 0) { // shortcut: 과거 회차가 없으면(start=0) 실전 1회차로 연습 → 그 결과는 실전에서 다시 나옴. 과거 회차가 늘 있으면 무시
+    st.turn = st.start - 1;
+    st.mission = makeMission(st);
+    st.quiz = makeQuiz(st);
+  }
+  return st;
+}
+
+function enterChapter(st, i) {
+  const block = st.chapters[i], len = block.weeks.length, { start, turns } = span(len);
+  const keep = block.weeks.slice(len - 1 - turns - start);
+  st.markets = st.raw.map((m) => {
+    const ix = keep.map((w) => m.weeks.indexOf(w));
+    return { ...m, weeks: keep, versions: ix.map((j) => m.versions?.[j] ?? null), methodology: block.v,
+      brands: m.brands.map((b) => ({ ...b, scores: ix.map((j) => b.scores[j]), ranks: ix.map((j) => b.ranks?.[j] ?? null) })) };
+  });
+  Object.assign(st, { chapter: i, start, turn: start, totalTurns: turns, energy: CONFIG.energyPerTurn, unlocked: {}, selected: null });
+  st.mission = makeMission(st);
+  st.quiz = makeQuiz(st);
+}
+
+// 전체 진행도 (챕터를 이어 붙여서 센다)
+export function progress(st) {
+  const before = st.chapters.slice(0, st.chapter).reduce((a, c) => a + span(c.weeks.length).turns, 0);
+  return { now: before + st.turn - st.start + 1, total: st.chapters.reduce((a, c) => a + span(c.weeks.length).turns, 0) };
+}
+
+export function newGame(raw) {
+  const chapters = pickSeasonWeeks(raw);
+  if (!chapters.length) throw new Error('같은 방법론 버전의 회차 데이터가 부족함 (최소 2회차 필요)');
+  const st = {
+    raw, chapters,
+    cash: CONFIG.startCash, pos: {}, land: 0, landSpent: 0,
+    mods: {}, pending: {}, event: null, deck: [], // 이벤트 카드 효과 (이번 턴 / 다음 턴)
+    rival: { cash: CONFIG.startCash, pos: {}, land: 0 },
+    lastReport: null, ending: null,
+    current: raw[0].key,
+  };
+  enterChapter(st, 0);
+  st.event = drawCard(st); // 1회차부터 긴급 보고 (화면은 회차 도중에 띄움)
+  return st;
+}
+
+const posKey = (key, id) => `${key}|${id}`;
+const splitKey = (k) => k.split('|');
+
+export function holdingsValue(st, pos = st.pos, t = st.turn) {
+  let v = 0;
+  for (const [k, q] of Object.entries(pos)) {
+    const [key, id] = splitKey(k);
+    v += q * (priceAt(findBrand(st, key, id), t) ?? 0);
+  }
+  return v;
+}
+export const assets = (st) => st.cash + holdingsValue(st);
+export const qtyOf = (st, key, id) => st.pos[posKey(key, id)] || 0;
+
+// ── 거래 ──────────────────────────────────────────
+export function buy(st, key, id, qty) {
+  const p = priceAt(findBrand(st, key, id), st.turn);
+  if (!p || qty <= 0) return '수량을 확인해';
+  if (p * qty > st.cash) return '현금이 부족해';
+  st.cash -= p * qty;
+  const k = posKey(key, id);
+  st.pos[k] = (st.pos[k] || 0) + qty;
+  if (st.pos[k] === 0) delete st.pos[k];
+  return null;
+}
+
+// 보유보다 많이 팔면 공매도(음수 보유). 공매도 총액은 총자산을 넘을 수 없다.
+export function sell(st, key, id, qty) {
+  const p = priceAt(findBrand(st, key, id), st.turn);
+  if (!p || qty <= 0) return '수량을 확인해';
+  const k = posKey(key, id);
+  const next = (st.pos[k] || 0) - qty;
+  const shortExposure = Object.entries({ ...st.pos, [k]: next })
+    .filter(([, q]) => q < 0)
+    .reduce((s, [kk, q]) => { const [a, b] = splitKey(kk); return s - q * priceAt(findBrand(st, a, b), st.turn); }, 0);
+  if (shortExposure > assets(st)) return '공매도 한도 초과 (총자산까지만 가능)';
+  st.cash += p * qty;
+  st.pos[k] = next;
+  if (st.pos[k] === 0) delete st.pos[k];
+  return null;
+}
+
+// ── 땅 ────────────────────────────────────────────
+export const landCost = (land) => Math.round(CONFIG.landBaseCost * (1 + land * CONFIG.landCostGrowth));
+export const myLandCost = (st) => Math.round(landCost(st.land) * (st.mods.landMul ?? 1)); // 이벤트 카드 할인·할증 반영
+export function buyLand(st) {
+  if (st.land >= 100) return '이미 지구 전체를 샀어';
+  const c = myLandCost(st);
+  if (c > st.cash) return '현금이 부족해';
+  st.cash -= c;
+  st.landSpent += c;
+  st.land += 1;
+  if (st.land >= 100) st.ending = 'conquer';
+  return null;
+}
+
+// ── 도청 ──────────────────────────────────────────
+export function unlock(st, id, kind) {
+  const k = `${id}:${kind}`;
+  if (st.unlocked[k]) return null;
+  if (st.energy <= 0) return '도청 에너지가 없어 (다음 회차에 충전)';
+  st.energy -= 1;
+  st.unlocked[k] = true;
+  return null;
+}
+
+// ── 임무 ──────────────────────────────────────────
+function makeMission(st) {
+  const types = ['market', 'noloss', 'short'];
+  const type = types[(((st.turn - st.start) % types.length) + types.length) % types.length]; // 연습 회차(음수)도 안전
+  if (type === 'market') {
+    const m = st.markets[st.turn % st.markets.length];
+    return { type, key: m.key, text: `이번 주는 ${m.name} 시장에서 수익을 내라` };
+  }
+  if (type === 'noloss') return { type, text: '이번 주는 손실 없이 버텨라 (종목 1개 이상 보유)' };
+  return { type, text: '공매도로 수익을 내라' };
+}
+
+function checkMission(mission, report) {
+  if (mission.type === 'market') return (report.byMarket[mission.key] || 0) > 0;
+  if (mission.type === 'noloss') return report.held && report.total >= 0;
+  return report.shortPnl > 0;
+}
+
+// ── 예측 ──────────────────────────────────────────
+// 문제는 지금 회차 데이터로만 만들고, 정답은 다음 회차 데이터로 채점한다 (미래 정보 누설 금지: 정답을 미리 저장하지 않음)
+const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
+function makeQuiz(st) {
+  const ms = st.markets, mk = (i) => ms[(st.turn + i) % ms.length];
+  const q = [];
+  const top = tradables(st, mk(0).key).slice(0, 4);
+  if (top.length >= 2) q.push({ kind: 'top1', key: mk(0).key, text: `다음 회차 ${mk(0).name} 1위는?`, choices: top.map((b) => [b.id, b.name]) });
+  const t1 = tradables(st, mk(1).key);
+  if (t1.length) {
+    const b = pickOne(t1);
+    q.push({ kind: 'rank', key: mk(1).key, id: b.id, text: `${b.name} (지금 ${b.ranks?.[st.turn] ?? '?'}위), 다음 회차 순위는?`,
+      choices: [['up', '오른다'], ['same', '그대로'], ['down', '내린다']] });
+  }
+  const t2 = tradables(st, mk(2).key);
+  if (t2.length >= 2) {
+    const i = Math.floor(Math.random() * (t2.length - 1)); // 붙어 있는 두 순위끼리 대결
+    q.push({ kind: 'vs', key: mk(2).key, text: `다음 회차 ${mk(2).name} 점수가 더 높은 쪽은?`, choices: [t2[i], t2[i + 1]].map((b) => [b.id, b.name]) });
+  }
+  return q.map((x) => ({ ...x, pick: null }));
+}
+export const quizReward = (st) => Math.round(CONFIG.predictReward * (st.mods.quizMul ?? 1));
+export const missionReward = (st) => Math.round(CONFIG.missionReward * (st.mods.missionMul ?? 1));
+export function pick(st, i, v) { if (st.quiz[i]) st.quiz[i].pick = v; }
+
+// t 회차 문제의 정답 (t+1 회차 데이터로 계산). 정답이 없으면 null
+function quizAnswer(st, x, t) {
+  const m = st.markets.find((mm) => mm.key === x.key);
+  const B = (id) => m.brands.find((b) => b.id === id);
+  if (x.kind === 'top1') return m.brands.find((b) => b.ranks?.[t + 1] === 1)?.id ?? null;
+  if (x.kind === 'rank') {
+    const b = B(x.id), r0 = b.ranks?.[t], r1 = b.ranks?.[t + 1];
+    if (r1 == null) return 'down'; // 순위권 밖으로 밀려남
+    return r1 < r0 ? 'up' : r1 > r0 ? 'down' : 'same';
+  }
+  const [a, b] = x.choices.map(([id]) => B(id).scores[t + 1] ?? -1);
+  return a === b ? null : x.choices[a > b ? 0 : 1][0];
+}
+
+// ── AI별 추천: 그 주(week) 질문들에서 AI마다 이 브랜드를 몇 번 추천했고 평균 몇 위였나 (그 주 데이터만 → 미래 누설 없음) ──
+export function aiVotes(questions, brandId, week) {
+  const by = {};
+  for (const q of questions) {
+    const pts = q.points.filter((p) => p.week === week);
+    for (const model of new Set(pts.map((p) => p.model))) { // 그 주에 답한 AI만 센다
+      const v = (by[model] ||= { model, asked: 0, hit: 0, ranks: [] });
+      v.asked += 1;
+      const p = pts.find((x) => x.model === model && x.entity === brandId && x.mentioned);
+      if (p) { v.hit += 1; if (p.rank) v.ranks.push(p.rank); }
+    }
+  }
+  return Object.values(by).map(({ ranks, ...v }) => ({ ...v, avgRank: ranks.length ? ranks.reduce((s, x) => s + x, 0) / ranks.length : null }))
+    .sort((x, y) => y.hit / y.asked - x.hit / x.asked || (x.avgRank ?? 99) - (y.avgRank ?? 99));
+}
+
+// AI 동향 힌트: 지난 회차보다 추천 비율이 오른 AI / 내린 AI (실제 데이터 검사: 맞을 때도 틀릴 때도 있음, 2026-12-21)
+export function aiTrend(prev, now) {
+  const before = Object.fromEntries(prev.map((v) => [v.model, v.hit / v.asked]));
+  const ch = now.filter((v) => v.model in before).map((v) => ({ model: v.model, d: v.hit / v.asked - before[v.model] }));
+  return { up: ch.filter((c) => c.d > 0).map((c) => c.model), down: ch.filter((c) => c.d < 0).map((c) => c.model) };
+}
+// 의견 일치: 전체 추천률이 높으면 다음 회차 점수가 덜 출렁였다 (카페 변동폭 5.7 vs 7.4)
+export const aiCalm = (votes) => votes.reduce((s, v) => s + v.hit, 0) / votes.reduce((s, v) => s + v.asked, 0) >= CONFIG.aiCalmRate;
+
+// ── 지구 신문 해독: 이 브랜드를 추천한 AI 답변들과, 그 답변들이 인용한 기사 (같은 기사는 몇 개 AI가 인용했는지로 묶음) ──
+export function brandNews(answers, brandId) {
+  const hit = answers.filter((a) => a.entities.some((e) => e.id === brandId));
+  const arts = {};
+  for (const a of hit) for (const c of a.citations) (arts[c.url] ||= { ...c, ais: new Set() }).ais.add(a.model);
+  return { total: answers.length, answers: hit, articles: Object.values(arts).map(({ ais, ...c }) => ({ ...c, n: ais.size })).sort((x, y) => y.n - x.n) };
+}
+// 답변 원문에서 이 브랜드를 칭찬하는 문장 하나. 없으면 null (칭찬 아닌 문장을 보여주느니 안 보여준다)
+// shortcut: 단어 목록으로 칭찬/비판을 가림 (API 에 감정 정보 없음, role 은 늘 'answer'). 틀린 문장이 보이면 목록에 단어 추가
+const PRAISE = /추천|좋|인기|강점|장점|우세|대표|최고|만족|맛있|사랑받|탁월|뛰어나|가성비|편리|유명|풍부|강력|정석|대명사|선두|1위|꾸준|호평|적합|유용|강하|돋보|무난|안정적/;
+const BAD = /단점|아쉽|비싸|비싼|불편|부족|떨어|문제|논란|감소|약하|약점|번역투|불만|느리|하지만|지만|반면|다만|주의|비추|별로|한계|부담|어렵|빠듯|없다|않|아니/;
+const bare = (s) => s.replace(/\s/g, '').toLowerCase(); // AI마다 띄어쓰기·대소문자가 다름
+export function quote(text, name, others = [], max = 90) {
+  const line = text.split(/\n|(?<=[.!?])\s+/)
+    .filter((s) => !/https?:|www\./.test(s)) // 링크 줄 제외
+    .map((s) => s.replace(/\[\d+\]|\\/g, '').replace(/[*#|>`_]+/g, ' ').replace(/\s+/g, ' ').replace(/^[-•\d.)\s]+/, '').replace(/\s\d+\s?\.$/, '').trim())
+    .find((s) => bare(s).includes(bare(name)) && !others.some((o) => bare(s).includes(bare(o))) // 다른 브랜드와 비교하는 문장은 제외
+      && s.length > name.length + 15 && PRAISE.test(s) && !BAD.test(s));
+  return line ? (line.length > max ? line.slice(0, max) + '…' : line) : null;
+}
+
+// ── 이벤트 카드 ──────────────────────────────────
+// 덱을 섞어 한 장씩 뽑는다 → 덱이 빌 때까지 같은 카드가 다시 안 나온다
+function drawCard(st) {
+  if (!st.deck.length) st.deck = CARDS.map((c) => c.id).sort(() => Math.random() - 0.5); // shortcut: 살짝 치우친 섞기, 게임엔 충분
+  st.giftQ = null;
+  return st.deck.pop();
+}
+// 퀴즈 카드 문제: 이번 회차(미래 아님) 실제 점수 1위 + 점수가 더 낮은 2개를 섞는다. 동점은 오답 후보에서 뺀다
+export function giftQuiz(st) {
+  const m = st.markets[Math.floor(Math.random() * st.markets.length)];
+  const list = tradables(st, m.key), top = list[0];
+  if (!top) return { market: m.name, choices: [] };
+  const others = list.filter((b) => b.scores[st.turn] < top.scores[st.turn]).sort(() => Math.random() - 0.5).slice(0, 2);
+  return { market: m.name, answer: top.id, answerName: top.name,
+    choices: [top, ...others].sort(() => Math.random() - 0.5).map((b) => ({ id: b.id, name: b.name })) };
+}
+export function currentCard(st) {
+  const c = CARDS.find((x) => x.id === st.event);
+  if (!c?.quiz) return c;
+  const q = (st.giftQ ||= giftQuiz(st)); // 다시 그려도 보기 순서가 안 바뀌게 저장
+  const options = q.choices.length > 1
+    ? q.choices.map((b) => ({ label: b.name, run: (s) => (b.id === q.answer ? c.win(s) : c.lose(s, q.answerName)) }))
+    : [{ label: '"그건 잘 모르겠습니다" (아무 일도 없다)' }]; // 시장에 비교할 종목이 없을 때
+  return { ...c, text: c.text(q.market), options };
+}
+export const optionCost = (st, o) => (typeof o.cost === 'function' ? o.cost(myLandCost(st)) : o.cost ?? 0);
+export function chooseEvent(st, i) {
+  const o = currentCard(st)?.options[i];
+  if (!o) return '카드가 없어';
+  const c = optionCost(st, o);
+  if (c > st.cash) return '현금이 부족해';
+  st.cash -= c;
+  const r = o.run?.(st);
+  st.eventMsg = typeof r === 'string' ? r : ''; // 퀴즈 카드만 결과 문구를 돌려준다 (다른 카드의 run 은 숫자를 돌려줄 수 있음)
+  st.event = null;
+  st.giftQ = null;
+  if (st.land >= 100) st.ending = 'conquer';
+  return null;
+}
+
+// ── 라이벌: 매 턴 '점수 1위 브랜드'에 전부 투자하고 일부는 땅을 산다 ──
+function rivalAct(st) {
+  const r = st.rival;
+  r.cash += holdingsValue(st, r.pos); r.pos = {};
+  const m = st.markets[st.turn % st.markets.length];
+  const top = tradables(st, m.key)[0];
+  let budget = r.cash * CONFIG.rivalLandShare;
+  while (r.land < 100 && landCost(r.land) <= budget) { budget -= landCost(r.land); r.cash -= landCost(r.land); r.land++; }
+  if (top) {
+    const p = priceAt(top, st.turn);
+    const q = Math.floor(r.cash / p);
+    if (q > 0) { r.cash -= q * p; r.pos[posKey(m.key, top.id)] = q; }
+  }
+}
+
+// ── 지구 AI 대개편: 챕터가 바뀌면 버전이 다른 점수끼리 비교할 수 없으므로, 보유 주식을 이번 챕터 마지막 주가로 강제 정산 ──
+function reform(st) {
+  const rows = Object.entries(st.pos).map(([k, q]) => {
+    const [key, id] = splitKey(k), b = findBrand(st, key, id), p = priceAt(b, st.turn) ?? 0;
+    return { name: b.name, qty: q, price: p, value: q * p };
+  });
+  st.cash += holdingsValue(st); st.pos = {};
+  st.rival.cash += holdingsValue(st, st.rival.pos); st.rival.pos = {};
+  const from = st.chapters[st.chapter].v;
+  enterChapter(st, st.chapter + 1);
+  return { from, to: st.chapters[st.chapter].v, chapter: st.chapter + 1, rows };
+}
+
+// ── 다음 회차 ─────────────────────────────────────
+export function nextTurn(st) {
+  const t = st.turn;
+  const report = { byMarket: {}, rows: [], total: 0, shortPnl: 0, held: Object.keys(st.pos).length > 0, week: st.markets[0].weeks[t + 1], version: st.markets[0].versions?.[t + 1], no: progress(st).now };
+  for (const [k, q] of Object.entries(st.pos)) {
+    const [key, id] = splitKey(k);
+    const b = findBrand(st, key, id);
+    const p0 = priceAt(b, t), p1 = priceAt(b, t + 1) ?? p0;
+    const pnl = q * (p1 - p0);
+    // 정산 화면에서 '왜' 벌었는지 보여주려고 순위·점수 변화를 API 값 그대로 담는다
+    const div = q > 0 ? q * (CONFIG.dividend[b.ranks?.[t + 1] - 1] ?? 0) : 0; // 다음 회차 TOP3면 배당 (공매도는 없음)
+    report.rows.push({ name: b.name, qty: q, p0, p1, pnl, div, r0: b.ranks?.[t], r1: b.ranks?.[t + 1], s0: scoreAt(b, t), s1: b.scores[t + 1],
+      hist: b.scores.slice(0, t + 2) }); // 개표 화면 차트용 (챕터가 바뀌어도 이 챕터 점수로 그리도록 복사)
+    report.divCash = (report.divCash || 0) + div;
+    report.byMarket[key] = (report.byMarket[key] || 0) + pnl;
+    report.total += pnl;
+    if (q < 0) report.shortPnl += pnl;
+  }
+  if (t === st.start) rivalAct(st); // 라이벌 첫 투자
+  st.turn += 1;
+
+  report.mission = st.mission;
+  report.missionOk = checkMission(st.mission, report);
+  report.missionCash = report.missionOk ? missionReward(st) : 0;
+  st.cash += report.missionCash;
+  report.divCash ||= 0;
+  report.rent = st.land * CONFIG.landRent;
+  report.quiz = st.quiz.map((x) => { const ans = quizAnswer(st, x, t); return { ...x, ans, ok: x.pick != null && x.pick === ans }; });
+  report.quizCash = report.quiz.filter((x) => x.ok).length * quizReward(st);
+  st.cash += report.divCash + report.rent + report.quizCash;
+  st.lastReport = report;
+
+  rivalAct(st);
+  st.energy = CONFIG.energyPerTurn;
+  st.unlocked = {};
+  st.mission = makeMission(st);
+  st.quiz = makeQuiz(st);
+  st.mods = st.pending; st.pending = {};
+  st.event = drawCard(st);
+
+  if (assets(st) <= 0) st.ending = 'bankrupt';
+  else if (st.rival.land >= 100) st.ending = 'rival';
+  else if (st.turn >= st.start + st.totalTurns) {
+    if (st.chapter + 1 < st.chapters.length) report.reform = reform(st);
+    else {
+      // 시즌 끝: 남은 주식·현금으로 본부가 땅을 자동 매입 (타이머로 끝나서 땅으로 못 바꾸는 억울한 실패 방지)
+      st.cash += holdingsValue(st); st.pos = {};
+      const before = st.land;
+      while (!buyLand(st));
+      report.autoLand = st.land - before;
+      st.ending = st.land >= 100 ? 'conquer' : st.land >= CONFIG.seasonGoalLand ? 'partial' : 'recall';
+    }
+  }
+  return report;
+}

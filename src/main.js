@@ -1,0 +1,483 @@
+// 화면 (HTML 문자열로 그리고, 클릭은 data-act 로 처리)
+import { CONFIG } from './config.js';
+import { loadMarkets, loadNews, loadAiAnswers, IS_MOCK } from './data.js';
+import * as G from './game.js';
+import { sfx, bgm, muted, toggleMute } from './sfx.js';
+import storyImg from '../assets/story-intro.webp';
+import conquerImg from '../assets/ending-conquer.webp';
+// assets/*.webp 를 이름으로 꺼내 쓴다: IMG['hud-coin']
+const IMG = Object.fromEntries(Object.entries(import.meta.glob('../assets/*.webp', { eager: true, import: 'default' })).map(([k, v]) => [k.match(/([\w-]+)\.webp$/)[1], v]));
+const ico = (name) => `<img class="ico" src="${IMG[name]}" alt="">`;
+
+const app = document.getElementById('app');
+let st = null;
+let screen = 'loading';
+let qty = 1;
+let toast = '';
+let error = '';
+let eventFromNext = false; // '다음 회차' 눌렀는데 아직 긴급 보고가 남아서 띄운 경우
+let showEvent = false; // 긴급 보고 팝업이 떠 있는지
+let clock = { elapsed: 0, eventAt: -1 }; // 거래소에 있던 초, 긴급 보고가 뜰 초
+let tutorial = false; // 연습 턴 중인지 (연습 게임은 끝나면 버린다)
+
+const won = (n) => `₩${Math.round(n).toLocaleString('ko-KR')}`;
+const pct = (a, b) => (b ? ((a - b) / b) * 100 : 0);
+const signed = (n) => `${n > 0 ? '+' : ''}${Math.round(n * 10) / 10}`;
+const rk = (r) => (r == null ? '순위 밖' : `${r}위`);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const market = () => st.markets.find((m) => m.key === st.current);
+const week = () => market().weeks[st.turn];
+
+// ── 공통 하단: 출처 표시 (심사 필수) ──
+const footer = (wk = week(), ver = market().versions?.[st.turn]) => `
+  <footer>측정 주: ${esc(wk ?? '-')} (방법론 v${esc(ver ?? '-')}) · 과거 회차 데이터 · 게임 주가 = GenRank 점수 × ${CONFIG.priceScale}
+  | Source: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a>
+  | 각 상표는 해당 기업 소유이며 본 게임 및 GenRank.com과 제휴 관계가 없습니다.${IS_MOCK ? ' <b class="mock">MOCK 데이터</b>' : ''}</footer>`;
+
+// ── 화면들 ──
+function viewTitle() {
+  return `<section class="center vcenter">
+    <div class="logo">👽 에일리언 주식회사</div>
+    <p>무력은 실패했다. 이제 <b>돈으로 정복한다.</b></p>
+    <button class="big" data-act="start">시즌 모드 시작</button>
+    ${IS_MOCK ? '<p class="mock">테스트 데이터로 실행 중</p>' : ''}
+  </section>${footer()}`;
+}
+
+// end=true 면 스토리 위로 화면이 어두워지며 타이틀 등장
+function viewStory(end = false) {
+  return `<section class="center brief story vcenter">
+    <img class="story-img" src="${storyImg}" alt="지구에 착륙한 외계인이 지구인에게 프라이팬으로 맞는 장면">
+    <div class="bubble">
+      <b>작전 기록 #001 — 무력 침공</b><br>
+      우주선을 타고 당당히 내렸다. "지구는 이제 우리 것이다!"<br>
+      …3초 뒤, 프라이팬에 맞았다.<br><br>
+      교훈: 지구인은 무력으로 이길 수 없다.
+    </div>
+    ${end ? `<div class="story-end">
+      <div class="story-title">에일리언 주식회사</div>
+      <div class="story-slogan">무력은 실패했다. 이제 돈으로 정복한다.</div>
+      <button class="big" data-act="toBriefing">본부에 보고하기</button>
+    </div>` : '<button class="big" data-act="storyEnd">그래서…</button>'}
+  </section>${footer()}`;
+}
+
+function viewBriefing() {
+  return `<section class="center brief">
+    <img class="avatar" src="${IMG['commander-salute']}" alt="경례하는 외계인 사령관">
+    <div class="bubble">
+      <b>사령관 브리핑</b><br>
+      지구인들은 매주 AI에게 "뭐가 제일 좋아?"라고 묻는다.<br>
+      우리는 그 대화를 <b>도청</b>해서, AI가 추천하는 브랜드의 주식을 굴린다.<br><br>
+      ① 종목을 누르면 차트와 추세선이 보인다. 추가 정보는 도청 에너지로 연다 (회차당 ${CONFIG.energyPerTurn}개)<br>
+      ② 오를 것 같으면 <b>매수</b>, 떨어질 것 같으면 <b>매도(공매도)</b><br>
+      ③ <b>다음 회차</b>를 누르면 실제 AI 순위 변화대로 정산된다<br>
+      ④ 번 돈으로 <b>지구 땅</b>을 사라. ${G.landCost(0)}원부터.<br><br>
+      시즌은 ${G.progress(st).total}회차${st.chapters.length > 1 ? ` (챕터 ${st.chapters.length}개)` : ''}. 목표는 지구 ${CONFIG.seasonGoalLand}% 이상. 100%면… 지구는 네 것이다.
+    </div>
+    <button class="big" data-act="practice">연습 시작 (실전 돈은 안 빠져)</button>
+  </section>${footer()}`;
+}
+
+// 무료 기본 정보: 지금 회차까지의 점수 차트 + 추세선(지난 점수들의 직선 근사). 미래 점수는 절대 안 씀
+function chart(b) {
+  const pts = b.scores.slice(0, st.turn + 1).map((s, i) => [i, s]).filter(([, s]) => s != null);
+  if (pts.length < 2) return '<p class="dim">📈 이 챕터 첫 관측이라 아직 기록이 없어 (방법론이 바뀌면 예전 점수와 비교 불가)</p>';
+  const n = pts.length, mx = pts.reduce((a, [x]) => a + x, 0) / n, my = pts.reduce((a, [, y]) => a + y, 0) / n;
+  const slope = pts.reduce((a, [x, y]) => a + (x - mx) * (y - my), 0) / pts.reduce((a, [x]) => a + (x - mx) ** 2, 0);
+  const fit = (x) => my + slope * (x - mx), x0 = pts[0][0], x1 = pts.at(-1)[0];
+  const ys = [...pts.map(([, s]) => s), fit(x0), fit(x1)], lo = Math.min(...ys), hi = Math.max(...ys);
+  const X = (i) => 8 + ((i - x0) / Math.max(1, x1 - x0)) * 224, Y = (s) => 72 - ((s - lo) / (hi - lo || 1)) * 60;
+  const flat = Math.abs(slope) < my * 0.01; // 회차당 1% 미만이면 보합
+  const dir = flat ? '→ 보합' : slope > 0 ? '↗ 상승' : '↘ 하락';
+  const r0 = b.ranks?.[x0], r1 = b.ranks?.[x1];
+  return `<svg viewBox="0 0 240 80" class="spark">
+    <line x1="${X(x0)}" y1="${Y(fit(x0))}" x2="${X(x1)}" y2="${Y(fit(x1))}" stroke="#ffcc4d" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <polyline fill="none" stroke="#7CFF6B" stroke-width="2" points="${pts.map(([i, s]) => `${X(i)},${Y(s)}`).join(' ')}"/>
+    ${pts.map(([i, s]) => `<rect x="${X(i) - 2}" y="${Y(s) - 2}" width="4" height="4" fill="#7CFF6B"/>`).join('')}</svg>
+    <p class="${flat ? '' : slope > 0 ? 'g' : 'r'}">추세 ${dir} (회차당 ${slope > 0 ? '+' : ''}${slope.toFixed(1)}점)</p>
+    <p class="dim">점수 ${pts[0][1]} → ${pts.at(-1)[1]}${r0 && r1 ? ` · 순위 ${r0}위 → ${r1}위` : ''} (최근 ${n}회차)</p>`;
+}
+
+function intelPanel() {
+  const b = st.selected && G.findBrand(st, st.current, st.selected);
+  if (!b) return `<aside class="panel"><h3>${ico('hud-headset')} 도청 장치</h3><p class="dim">종목을 눌러 도청 대상을 고르세요.</p><p>남은 에너지: ${ico('hud-battery').repeat(st.energy) || '없음'}</p></aside>`;
+  const u = (k) => st.unlocked[`${k === 'cite' ? st.current : b.id}:${k}`]; // 출처 기사는 시장 단위라 한 번 열면 그 시장 전체
+  const lock = (k, label) => `<button class="lock" data-act="unlock" data-kind="${k}">🔒 ${label} 열람 (에너지 1)</button>`;
+  const m = market();
+  return `<aside class="panel"><h3>${ico('hud-headset')} 도청 장치</h3><p><b>${esc(b.name)}</b></p>
+    <p>남은 에너지: ${ico('hud-battery').repeat(st.energy) || '없음'}</p>
+    <h4>📈 관측 기록 (무료)</h4>${chart(b)}
+    <h3>${ico('hud-battery')} 추가 도청</h3>
+    <h4>AI별 추천 차이</h4>${u('ai') ? '<div id="aivotes" class="dim">AI 대화 도청 중...</div>' : lock('ai', 'AI별 추천')}
+    <h4>지구 신문 해독</h4>${u('cite') ? `<div id="cites" class="dim">해독 중...</div>` : lock('cite', `AI 답변 속 근거 기사 (${esc(m.name)} 전체)`)}
+  </aside>`;
+}
+
+// 이번 회차에 걸린 이벤트 카드 효과
+function effects() {
+  const m = st.mods, out = [];
+  if ((m.landMul ?? 1) !== 1) out.push(`🏷️ 땅값 ${m.landMul < 1 ? '' : '+'}${Math.round((m.landMul - 1) * 100)}%`);
+  if ((m.quizMul ?? 1) !== 1) out.push(`🍗 예측 보상 ×${m.quizMul}`);
+  if ((m.missionMul ?? 1) !== 1) out.push(`🎂 임무 보상 ×${m.missionMul}`);
+  return out.length ? `<p class="dim">이번 회차 효과: ${out.join(' · ')}</p>` : '';
+}
+
+// ── 개표 방송: 보유 종목 결과를 하나씩 공개 (전부 실제 값, 연출은 공개 순서뿐) ──
+let reveal = 0, revealTimer = null;
+const REVEAL_MS = 900;
+function revealChart(hist, open) {
+  const pts = hist.map((s, i) => [i, s]).filter(([, s]) => s != null), last = hist.length - 1;
+  const shown = open ? pts : pts.filter(([i]) => i < last);
+  if (!pts.length) return '';
+  const ys = pts.map(([, s]) => s), lo = Math.min(...ys), hi = Math.max(...ys), x0 = pts[0][0];
+  const X = (i) => 8 + ((i - x0) / Math.max(1, last - x0)) * 224, Y = (s) => 72 - ((s - lo) / (hi - lo || 1)) * 60;
+  const newPt = open && hist[last] != null;
+  return `<svg viewBox="0 0 240 80" class="spark">
+    <polyline fill="none" stroke="#7CFF6B" stroke-width="2" points="${shown.map(([i, s]) => `${X(i)},${Y(s)}`).join(' ')}"/>
+    ${shown.map(([i, s]) => i === last ? '' : `<rect x="${X(i) - 2}" y="${Y(s) - 2}" width="4" height="4" fill="#7CFF6B"/>`).join('')}
+    ${newPt ? `<rect class="pop" x="${X(last) - 4}" y="${Y(hist[last]) - 4}" width="8" height="8" fill="#ffd84d"/>`
+      : `<text x="${X(last) - 6}" y="46" fill="#ffd84d" font-size="20" class="${open ? '' : 'blinkq'}">${open ? '✕' : '?'}</text>`}</svg>`;
+}
+function viewReveal() {
+  const r = st.lastReport, n = r.rows.length, done = reveal >= n * 2;
+  return `<section class="center">
+    <h2>📡 지구 AI 개표 중… (${esc(r.week)})</h2>
+    ${r.rows.map((x, i) => {
+      if (reveal < i * 2) return '';
+      const open = reveal >= i * 2 + 1;
+      return `<div class="reveal-row ${open ? (x.pnl >= 0 ? 'up' : 'down') : ''}">
+        <b>${esc(x.name)}</b> <span class="dim">${x.qty > 0 ? `${x.qty}주` : `공매도 ${-x.qty}주`}</span>
+        ${revealChart(x.hist, open)}
+        ${open ? `<p>${rk(x.r0)} → <b>${rk(x.r1)}</b> · 점수 ${x.s0} → ${x.s1 ?? '집계 밖'} · 주가 ${x.p0.toLocaleString()} → ${x.p1.toLocaleString()}
+          <b class="${x.pnl >= 0 ? 'g' : 'r'}">${x.pnl >= 0 ? '+' : ''}${won(x.pnl)}</b></p>` : '<p class="dim">AI들의 답변을 세는 중…</p>'}
+      </div>`;
+    }).join('')}
+    ${done ? `<p class="big-total">주식 손익 <b class="${r.total >= 0 ? 'g' : 'r'}">${r.total >= 0 ? '+' : ''}${won(r.total)}</b></p>
+      <button class="big" data-act="toReport">정산 보기 ≫</button>` : '<button data-act="toReport">건너뛰기 ≫</button>'}
+  </section>${footer(r.week, r.version)}`;
+}
+function stepReveal() {
+  clearTimeout(revealTimer);
+  revealTimer = setTimeout(() => {
+    if (screen !== 'reveal') return;
+    reveal += 1; render();
+    const row = st.lastReport.rows[(reveal - 1) / 2]; // 홀수 = 한 종목 결과 공개, 짝수 = 다음 종목 등장
+    sfx(row ? (row.pnl >= 0 ? 'up' : 'down') : 'tick');
+    if (reveal < st.lastReport.rows.length * 2) stepReveal();
+  }, REVEAL_MS);
+}
+
+function viewReform() {
+  const f = st.lastReport.reform, sum = f.rows.reduce((a, x) => a + x.value, 0);
+  return `<section class="center">
+    <h1 class="g">📢 지구 AI 대개편!</h1>
+    <div class="bubble">🫡 비상! 지구 AI의 채점 방식이 <b>v${esc(f.from)}.x → v${esc(f.to)}.x</b>로 바뀌었다.<br>
+      예전 점수와 새 점수는 비교할 수 없다. 그래서 보유 주식은 전부 <b>지난 챕터 마지막 주가</b>로 강제 정산했다.<br>
+      땅과 현금은 그대로다. <b>챕터 ${f.chapter}</b> 시작!</div>
+    ${f.rows.length ? `<table>${f.rows.map((x) => `<tr><td>${esc(x.name)}</td><td>${x.qty > 0 ? x.qty : `공매도 ${-x.qty}`}주 × ${x.price.toLocaleString()}</td>
+      <td class="${x.value >= 0 ? 'g' : 'r'}">${won(x.value)}</td></tr>`).join('')}</table><p>정산 합계 <b>${won(sum)}</b></p>` : '<p class="dim">보유 주식이 없어 정산할 게 없었다.</p>'}
+    <button class="big" data-act="toMarket">챕터 ${f.chapter} 시작</button>
+  </section>${footer()}`;
+}
+
+function eventPopup() {
+  const c = G.currentCard(st);
+  if (!showEvent || !c) return '';
+  return `<div class="modal"><section class="modal-box">
+    <p class="r">🚨 긴급 보고${eventFromNext ? ' · 다음 회차로 가기 전에 처리해야 한다!' : ''}</p>
+    <div class="card"><div class="art">${c.icon}</div><h2>${esc(c.title)}</h2><p>${esc(c.text)}</p></div>
+    ${c.options.map((o, i) => {
+      const cost = G.optionCost(st, o), poor = cost > st.cash;
+      return `<button class="big opt" data-act="card" data-i="${i}" ${poor ? 'disabled' : ''}>${esc(o.label)}${cost && typeof o.cost === 'function' ? ` (${won(cost)})` : ''}${poor ? ' · 현금 부족' : ''}</button>`;
+    }).join('')}
+    ${c.quiz ? '<button data-act="cardLater">🔍 잠깐, 거래소에서 찾아보고 올게요 (다음 회차 전에 다시 뜸)</button>' : ''}
+    <p class="dim">현금 ${won(st.cash)}</p>
+  </section></div>`;
+}
+
+function quizPanel() {
+  if (!st.quiz.length) return '';
+  return `<h4>🔮 예측 (정답당 +${won(G.quizReward(st))}, 다음 회차로 넘어가면 채점)</h4>` + st.quiz.map((x, i) => `<div class="quiz"><p>${esc(x.text)}</p>
+    ${x.choices.map(([v, label]) => `<button class="pick ${x.pick === v ? 'on' : ''}" data-act="pick" data-i="${i}" data-v="${esc(v)}">${esc(label)}</button>`).join(' ')}</div>`).join('');
+}
+
+// 첫 턴만:지금 상태를 보고 다음에 할 일을 알려준다
+function guide() {
+  if (!tutorial) return '';
+  const step = !st.selected ? '① 가운데 표에서 종목 하나를 눌러라.'
+    : !Object.keys(st.unlocked).length ? '② 오른쪽 도청 장치에서 차트의 <b>추세선</b>을 보고, 🔒 추가 도청도 하나 열어봐라.'
+    : !Object.keys(st.pos).length ? '③ 오를 것 같으면 수량을 정하고 <b>매수</b>!'
+    : '④ 준비 끝. 아래 <b>다음 회차로</b>를 눌러 결과를 보자.';
+  return `<b>신입 교육</b><br>${step}`;
+}
+
+function viewMarket() {
+  const m = market();
+  const rows = G.tradables(st, m.key);
+  const prev = (b) => G.priceAt(b, Math.max(0, st.turn - 1));
+  const pg = G.progress(st), pad = (n) => String(n).padStart(2, '0');
+  const lastTurn = !tutorial && st.chapter === st.chapters.length - 1 && st.turn === st.start + st.totalTurns - 1;
+  const stat = (icon, label, val) => `<span class="stat">${icon ? `<i>${icon}</i>` : ''}<span><small>${label}</small>${val}</span></span>`;
+  const talk = tutorial ? guide()
+    : lastTurn ? `<b>마지막 회차!</b> 시즌이 끝나면 남은 주식·현금으로 땅을 자동으로 산다. 목표는 지구 ${CONFIG.seasonGoalLand}%.`
+    : `지구인들이 AI에게 ${esc(m.name)} 추천을 묻고 있군.<br>어디 한번 엿들어 볼까?`;
+  return `<header>
+      <span class="logo-s">👽 에일리언 주식회사</span>
+      <span class="pill">${tutorial ? '🎓 연습 회차' : `${ico('hud-calendar')} 시즌 모드 · 챕터 ${st.chapter + 1}`}</span>
+      ${tutorial ? '<span class="dim">실전에 반영 안 됨</span>' : `<span class="turn">${pad(pg.now)} / ${pad(pg.total)}회차</span>`}
+      ${stat(ico('hud-coin'), '현금', `<b class="g">${won(st.cash)}</b>`)}
+      ${stat('', '총자산', `<b>${won(G.assets(st))}</b>`)}
+      ${stat(ico('hud-earth'), '지구 매입률', `<b class="g">${st.land}%</b>`)}
+      ${stat(ico('hud-rival'), '라이벌', `<b class="r">${st.rival.land}%</b>`)}
+    </header>
+    <div class="cols">
+      <aside class="side">
+        <div class="panel scene">
+          <div class="bubble${tutorial ? ' guide' : ''}">${talk}</div>
+          <img class="alien" src="${IMG.alien}" alt="책상에서 턱을 괴고 있는 외계인">
+        </div>
+        <div class="panel brief-card">
+          <img class="face" src="${IMG.commander}" alt="선글라스 쓴 외계인 사령관">
+          <div><h4>사령관 임무</h4><p>${esc(st.mission.text)}</p><span class="dim">성공 시 +${won(G.missionReward(st))}</span></div>
+        </div>
+        <div class="panel">
+          <h4>보유 종목</h4>
+          ${Object.keys(st.pos).length ? Object.entries(st.pos).map(([k, q]) => {
+            const [key, id] = k.split('|'); const b = G.findBrand(st, key, id);
+            return `<p>${esc(b.name)} <b class="${q < 0 ? 'r' : ''}">${q > 0 ? q : `공매도 ${-q}`}주</b></p>`;
+          }).join('') : '<p class="dim">없음</p>'}
+          ${effects()}
+        </div>
+      </aside>
+      <main class="panel">
+        <nav>${st.markets.map((x) => `<button class="tab ${x.key === st.current ? 'on' : ''}" data-act="tab" data-key="${esc(x.key)}">${ico(x.img)} ${esc(x.name)}</button>`).join('')}</nav>
+        <p class="dim">💡 주가 = AI 추천 점수 × ${CONFIG.priceScale}. AI가 더 많이 추천할수록 오른다.</p>
+        <table>
+          <tr><th>순위</th><th>브랜드</th><th>점수</th><th>주가</th><th>전 회차 대비</th><th>보유</th></tr>
+          ${rows.map((b) => {
+            const p = G.priceAt(b, st.turn), d = pct(p, prev(b)), q = G.qtyOf(st, m.key, b.id);
+            return `<tr class="${st.selected === b.id ? 'sel' : ''}" data-act="select" data-id="${esc(b.id)}">
+              <td>${rk(b.ranks?.[st.turn])}</td><td>${ico(m.img)} ${esc(b.name)}</td><td>${b.scores[st.turn]}</td><td>${p.toLocaleString()}</td>
+              <td class="${d > 0 ? 'g' : d < 0 ? 'r' : ''}">${d > 0 ? '▲' : d < 0 ? '▼' : '-'} ${Math.abs(d).toFixed(1)}%</td>
+              <td>${q || ''}</td></tr>`;
+          }).join('')}
+        </table>
+        <div class="trade">
+          <label>수량 <input type="number" min="1" value="${qty}" id="qty"></label>
+          <span>보유 현금 <b class="g">${won(st.cash)}</b></span>
+          <button class="big buy" data-act="buy">매수</button>
+          <button class="big sell" data-act="sell">매도 / 공매도</button>
+        </div>
+        ${quizPanel()}
+      </main>
+      ${intelPanel()}
+    </div>
+    <div class="dock">
+      <div class="land">
+        <small>지구 매입까지</small>
+        <div class="progress"><i style="width:${st.land}%"></i></div>
+        <b>${st.land}%</b>
+        <button data-act="land">땅 1% 사기 (${won(G.myLandCost(st))})</button>
+      </div>
+      <button class="big next" data-act="next">다음 회차로 ≫</button>
+    </div>
+    ${eventPopup()}
+    ${toast ? `<div class="toast">${esc(toast)}</div>` : ''}
+    ${footer()}`;
+}
+
+function viewReport() {
+  const r = st.lastReport;
+  return `<section class="center">
+    <h2>📊 ${tutorial ? '연습' : `${r.no}회차`} 정산 (${esc(r.week)})</h2>
+    ${r.rows.length ? `<table>${r.rows.map((x) => `<tr><td><b>${esc(x.name)}</b> ${rk(x.r0)}→${rk(x.r1)},
+      점수 ${x.s0}→${x.s1 ?? '집계 밖'}${x.s1 != null ? ` (${signed(x.s1 - x.s0)})` : ''} → 주가 ${signed(x.p1 - x.p0)}
+      × ${x.qty > 0 ? x.qty : `공매도 ${-x.qty}`}주</td><td class="${x.pnl >= 0 ? 'g' : 'r'}">${won(x.pnl)}</td></tr>`).join('')}</table>` : '<p class="dim">보유 종목이 없었다.</p>'}
+    <p>주식 손익 <b class="${r.total >= 0 ? 'g' : 'r'}">${won(r.total)}</b></p>
+    ${r.quiz.length ? `<h3>🔮 예측 결과</h3><table>${r.quiz.map((x) => {
+      const name = (v) => x.choices.find(([c]) => c === v)?.[1] ?? '-';
+      return `<tr><td>${esc(x.text)}</td><td>내 답: ${esc(name(x.pick))}</td><td>정답: ${esc(x.ans == null ? '없음' : name(x.ans))}</td>
+        <td class="${x.ok ? 'g' : 'r'}">${x.ok ? '⭕' : x.pick == null ? '미응답' : '❌'}</td></tr>`;
+    }).join('')}</table>` : ''}
+    ${r.quizCash ? `<p>🔮 예측 보상 <b class="g">+${won(r.quizCash)}</b></p>` : ''}
+    ${r.rows.filter((x) => x.div).map((x) => `<p>💰 배당: ${esc(x.name)} ${x.r1}위 × ${x.qty}주 <b class="g">+${won(x.div)}</b></p>`).join('')}
+    ${r.rent ? `<p>🏠 땅 임대료: 지구 ${st.land}% <b class="g">+${won(r.rent)}</b></p>` : ''}
+    <div class="bubble">🫡 ${r.missionOk ? `임무 성공! 보너스 ${won(r.missionCash)} 지급.` : '임무 실패. 본부가 실망하고 있다…'}</div>
+    ${tutorial ? `<div class="bubble">🫡 연습 끝! 이렇게 AI 순위가 바뀌면 주가가 따라 움직인다.<br>이제 진짜다. 연습에서 쓴 돈은 잊어라. 자금 ${won(CONFIG.startCash)}으로 새로 시작한다.</div>
+    <button class="big" data-act="skip">실전 시작 ≫</button>`
+    : `<button class="big" data-act="${st.ending ? 'toEnding' : 'toMarket'}">${st.ending ? '결과 보기' : '다음 회차 시작'}</button>`}
+  </section>${footer(r.week, r.version)}`;
+}
+
+const ENDINGS = {
+  conquer: { title: '지구 정복 100%', art: `<img class="story-img" src="${conquerImg}" alt="연단 위에서 두 팔 벌린 외계인과 절하는 지구인들">`, text: '이제 치킨은 전부 내 것이다…' },
+  partial: { title: '부분 정복', art: '👽🚩', text: '다음 시즌에 마저 사주마.' },
+  recall: { title: '본국 소환', art: '🛸💨', text: '사령관: 실망이다. 당장 돌아와라.' },
+  bankrupt: { title: '파산', art: '👽🧹', text: '외계인은 지구 편의점에서 알바를 시작했다.' },
+  rival: { title: '라이벌의 승리', art: '👾👑', text: '라이벌 행성이 지구를 먼저 사버렸다.' },
+};
+
+function viewEnding() {
+  const e = ENDINGS[st.ending];
+  const ret = pct(G.assets(st) + st.landSpent, CONFIG.startCash);
+  const intro = !st.endingSeen; // 공유 토스트로 다시 그려도 연출은 한 번만
+  st.endingSeen = true;
+  const show = intro && st.ending === 'conquer'; // 진엔딩 등장 연출: 계약서 → 카메라 줌아웃 → 제목 → 동전 비 (클릭하면 건너뜀)
+  const coins = show ? Array.from({ length: 28 }, () => `<i style="left:${Math.random() * 100}%;animation-delay:${4.4 + Math.random() * 2.5}s;animation-duration:${1.6 + Math.random()}s"></i>`).join('') : '';
+  const art = st.ending === 'conquer' ? `<div class="stage"><div class="cam" style="--img:url(${conquerImg})">${e.art}<i class="crowd"></i><i class="glow"></i></div></div>` : e.art;
+  return `<section class="center ending ${st.ending}${intro ? ' intro' : ''}"${show ? ' data-act="endSkip"' : ''}>
+    ${show ? `<div class="contract"><p>📜 지구 매입 계약서</p><b class="count" data-to="${st.land}">0%</b><span class="stamp">체결!</span></div><div class="coins" aria-hidden="true">${coins}</div>` : ''}
+    <h1>${e.title}</h1>
+    <div class="art">${art}</div>
+    <p class="quote">"${e.text}"</p>
+    ${st.lastReport?.autoLand ? `<p class="dim">🫡 시즌 종료. 남은 주식·현금으로 본부가 땅 ${st.lastReport.autoLand}%를 자동으로 샀다.</p>` : ''}
+    <p>지구 매입률 <b class="g">${st.land}%</b> · 수익률 <b>${ret.toFixed(1)}%</b> · 라이벌 ${st.rival.land}%</p>
+    <button class="big" data-act="share">결과 공유하기</button>
+    <button data-act="restart">다시 하기</button>
+  </section>${footer()}`;
+}
+
+// ── 그리기 ──
+function render() {
+  const views = { title: viewTitle, story: () => viewStory(), storyEnd: () => viewStory(true), briefing: viewBriefing, market: viewMarket, report: viewReport, reform: viewReform, reveal: viewReveal, ending: viewEnding };
+  if (screen === 'loading') app.innerHTML = `<section class="center"><p>${error ? `⚠️ ${esc(error)}` : '📡 지구 AI 도청 장치 연결 중...'}</p></section>`;
+  app.className = tutorial ? 'tuto' : '';
+  if (screen !== 'loading') app.innerHTML = views[screen]() + (tutorial || screen === 'briefing' ? '<button class="skip" data-act="skip">튜토리얼 건너뛰기 ✕</button>' : '')
+    + `<button class="mute" data-act="mute" aria-label="효과음 켜기/끄기">${muted ? '🔇' : '🔊'}</button>`;
+  if (screen === 'market' && st.selected && st.unlocked[`${st.current}:cite`]) fillNews();
+  if (screen === 'market' && st.selected && st.unlocked[`${st.selected}:ai`]) fillAiVotes();
+  if (screen === 'ending') countUp();
+}
+
+// 계약서 숫자: 0% → 실제 매입률까지 1.4초 동안 올라감
+function countUp() {
+  const el = document.querySelector('.count');
+  if (!el) return;
+  const to = Number(el.dataset.to), t0 = performance.now();
+  const step = (t) => { const k = Math.min(1, (t - t0) / 1400); el.textContent = Math.round(to * k * (2 - k)) + '%'; if (k < 1 && el.isConnected) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
+// AI 이름은 텍스트만 (로고 X). 모르는 AI 는 id 끝부분
+const AI_NAME = { 'openai/gpt-6-luna': 'ChatGPT', 'anthropic/claude-haiku-5.5': 'Claude', 'google/gemini-3.6-flash': 'Gemini 3.6', 'google/gemini-3.5-flash-lite': 'Gemini 3.5 Lite',
+  'serpapi/bing-copilot': 'Bing Copilot', 'serpapi/google-ai-mode': '구글 AI 모드', 'serpapi/google-ai-overview': '구글 AI 개요', 'serpapi/naver-ai-mode': '네이버 AI 탭', 'serpapi/naver-ai-overview': '네이버 AI 브리핑' };
+async function fillAiVotes() {
+  const id = st.selected, wk = week();
+  try {
+    const qs = await loadAiAnswers(market());
+    const box = document.getElementById('aivotes');
+    if (!box || st.selected !== id) return;
+    const votes = G.aiVotes(qs, id, wk);
+    box.className = ''; // 로딩 중 흐린 글씨 해제
+    if (!votes.length) { box.textContent = '이 회차는 AI 대화가 잡히지 않아'; return; }
+    const m = market(), pw = m.weeks[st.turn - 1]; // 지난 회차, 방법론 메이저 버전이 같을 때만 비교 (규칙 8)
+    const prev = pw && G.major(m.versions?.[st.turn - 1]) === G.major(m.versions?.[st.turn]) ? G.aiVotes(qs, id, pw) : [];
+    const tr = G.aiTrend(prev, votes), nm = (x) => esc(AI_NAME[x] || x.split('/').pop());
+    const trend = !prev.length ? '지난 회차 기록이 없어 동향은 다음 회차부터'
+      : tr.up.length || tr.down.length ? [tr.up.length && `<b class="g">🔺 ${tr.up.length}곳 더 추천</b> (${tr.up.map(nm).join(', ')})`, tr.down.length && `<b class="r">🔻 ${tr.down.length}곳 덜 추천</b> (${tr.down.map(nm).join(', ')})`].filter(Boolean).join(' · ')
+      : '지난 회차와 그대로';
+    box.innerHTML = `<p>AI ${votes.length}개 중 <b class="g">${votes.filter((v) => v.hit).length}개</b>가 추천했다</p>`
+      + `<p>📡 AI 동향 (지난 회차 대비): ${trend}</p>`
+      + `<p>${G.aiCalm(votes) ? '🟢 의견 일치: AI 대부분이 추천 → 잔잔한 편' : '🟡 의견 분분: 추천이 적거나 갈림 → 출렁일 수 있음'}</p>`
+      + `<p class="dim">💡 힌트일 뿐! AI가 마음을 바꿔도 점수는 반대로 갈 때가 있다</p>`
+      + votes.map((v) => `<div class="bar"><span>${esc(AI_NAME[v.model] || v.model.split('/').pop())}</span><i style="width:${(v.hit / v.asked) * 100}%"></i><em>${v.avgRank ? `${v.avgRank.toFixed(1)}위` : '✕'}</em></div>`).join('')
+      + `<p class="dim">막대 = 질문 ${qs.length}개 중 추천한 비율 · 숫자 = 추천할 때 평균 순위<br>도청한 질문: "${esc(qs[0]?.text ?? '')}"${qs.length > 1 ? ` 외 ${qs.length - 1}개` : ''} · ${esc(wk)} 기준</p>`;
+  } catch (e) { const box = document.getElementById('aivotes'); if (box) box.textContent = '도청 실패: ' + e.message; }
+}
+
+const CITE_TYPE = { portal: '📝 블로그·포털', social: '🎬 SNS·영상', community: '💬 커뮤니티', directory: '📇 디렉터리', shopping: '🛒 쇼핑', media: '📰 언론', reference: '📚 백과', public: '🏛️ 공공', other: '🌐 기타' };
+async function fillNews() {
+  const id = st.selected, wk = week(), m = market();
+  try {
+    const answers = await loadNews(m, wk);
+    const box = document.getElementById('cites');
+    if (!box || st.selected !== id) return;
+    box.className = '';
+    if (!answers.length) { box.textContent = '이 회차는 해독할 AI 답변이 없어'; return; }
+    const b = G.findBrand(st, st.current, id), news = G.brandNews(answers, id);
+    const quotes = news.answers.map((a) => [a.model, G.quote(a.text, a.entities.find((e) => e.id === id).name, a.entities.filter((e) => e.id !== id).map((e) => e.name))]).filter(([, q]) => q).sort((x, y) => y[1].length - x[1].length).slice(0, 2); // 긴 설명 문장 먼저
+    box.innerHTML = `<p>🔎 이번 주 AI 답변 ${news.total}개 중 <b class="${news.answers.length ? 'g' : 'r'}">${news.answers.length}개</b>가 ${esc(b.name)}을(를) 추천</p>`
+      + quotes.map(([model, q]) => `<p class="quote-ai">🗣️ "${esc(q)}" <span class="dim">— ${esc(AI_NAME[model] || model.split('/').pop())}</span></p>`).join('')
+      + (news.articles.length ? '<p class="dim">📰 이 추천의 근거로 인용된 기사</p>' + news.articles.slice(0, 3).map((c) => `<p>${CITE_TYPE[c.type] || '📰'} ${esc(c.title)} <a href="${esc(c.url)}" target="_blank" rel="noopener" class="dim">원문↗</a>${c.n > 1 ? ` <span class="dim">· AI ${c.n}곳 인용</span>` : ''}</p>`).join('')
+        : news.answers.length ? '<p class="dim">추천은 했지만 인용한 기사는 없다</p>' : '<p class="dim">이번 주 AI들은 이 브랜드를 추천하지 않았다</p>')
+      + `<p class="dim">${esc(m.name)} · ${esc(wk)} 기준 · 출처: GenRank.com</p>`;
+  } catch (e) { const box = document.getElementById('cites'); if (box) box.textContent = '해독 실패: ' + e.message; }
+}
+
+// ── 긴급 보고 타이밍: 제한 시간은 없고, 거래소에 들어온 뒤 랜덤 몇 초 뒤에 팝업 ──
+function startClock() {
+  const [lo, hi] = CONFIG.eventWindow;
+  clock = { elapsed: 0, eventAt: lo + Math.floor(Math.random() * (hi - lo + 1)) };
+  showEvent = false;
+}
+function goNext() {
+  showEvent = false; G.nextTurn(st); st.selected = null;
+  screen = st.lastReport.rows.length && !tutorial ? 'reveal' : 'report'; // 연습 턴은 바로 정산
+  reveal = 0; render();
+  if (screen === 'reveal') stepReveal();
+}
+function tick() {
+  if (screen !== 'market' || tutorial || showEvent || st?.ending || document.hidden) return;
+  clock.elapsed += 1;
+  if (st.event && clock.elapsed === clock.eventAt) { eventFromNext = false; showEvent = true; render(); sfx('alarm'); }
+}
+setInterval(tick, 1000);
+
+function say(msg, ms = 1800) { toast = msg || ''; render(); if (msg) setTimeout(() => { toast = ''; if (screen === 'ending') document.querySelector('.toast')?.remove(); else render(); }, ms); } // 엔딩은 다시 그리면 등장 연출이 끊김
+
+app.addEventListener('input', (e) => { if (e.target.id === 'qty') qty = Math.max(1, Number(e.target.value) || 1); });
+app.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act, prev = screen;
+  if (!['buy', 'sell', 'unlock', 'land', 'endSkip'].includes(act)) sfx('click'); // 이 다섯은 아래에서 결과에 맞는 소리
+  if (act === 'mute') { const off = toggleMute(); el.textContent = off ? '🔇' : '🔊'; bgm(!off && screen !== 'ending'); return; } // 다시 그리지 않음 (엔딩 연출 보호)
+  bgm(prev !== 'ending'); // 첫 클릭에 음악 시작 (브라우저가 그 전엔 소리를 막음), 엔딩에선 팡파르만
+  if (act === 'start') screen = 'story';
+  else if (act === 'storyEnd') screen = 'storyEnd';
+  else if (act === 'toBriefing') screen = 'briefing';
+  else if (act === 'practice') { st = G.newPractice(st.raw); tutorial = true; screen = 'market'; }
+  else if (act === 'skip') { st = G.newGame(st.raw); tutorial = false; screen = 'market'; startClock(); } // 실전은 항상 새 게임
+  else if (act === 'toMarket') { screen = screen === 'report' && st.lastReport.reform ? 'reform' : 'market'; if (screen === 'market') startClock(); }
+  else if (act === 'card') { const err = G.chooseEvent(st, Number(el.dataset.i)); if (err) { sfx('error'); return say(err); } showEvent = false; if (st.eventMsg) return say(st.eventMsg, 3000); }
+  else if (act === 'cardLater') showEvent = false; // 카드는 st.event 에 남아서 '다음 회차' 누를 때 다시 뜬다
+  else if (act === 'tab') { st.current = el.dataset.key; st.selected = null; }
+  else if (act === 'select') st.selected = el.dataset.id;
+  else if (act === 'unlock') { const err = G.unlock(st, el.dataset.kind === 'cite' ? st.current : st.selected, el.dataset.kind); sfx(err ? 'error' : 'scan'); return say(err); }
+  else if (act === 'buy' || act === 'sell') {
+    if (!st.selected) { sfx('error'); return say('먼저 종목을 골라'); }
+    const err = G[act](st, st.current, st.selected, qty);
+    sfx(err ? 'error' : act);
+    return say(err || (act === 'buy' ? '매수 완료' : '매도 완료'));
+  }
+  else if (act === 'pick') G.pick(st, Number(el.dataset.i), el.dataset.v);
+  else if (act === 'land') {
+    const msg = G.buyLand(st);
+    if (st.ending !== 'conquer') { sfx(msg ? 'error' : 'land'); return say(msg || '지구 1% 매입!'); }
+    screen = 'ending'; // 100% 매입 즉시 진엔딩 (토스트는 연출을 다시 그려 끊으므로 생략)
+  }
+  else if (act === 'next') {
+    if (st.event && !tutorial) { eventFromNext = true; showEvent = true; sfx('alarm'); return render(); } // 긴급 보고는 회차마다 꼭 한 번 (고른 뒤 효과를 쓸 수 있게 거래소에 남음)
+    return goNext();
+  }
+  else if (act === 'toEnding') screen = 'ending';
+  else if (act === 'endSkip') { el.classList.add('skip'); el.removeAttribute('data-act'); return; } // 연출 건너뛰기 (다시 그리지 않음)
+  else if (act === 'toReport') { clearTimeout(revealTimer); screen = 'report'; }
+  else if (act === 'share') {
+    const text = `👽 에일리언 주식회사에서 지구의 ${st.land}%를 샀다! (${ENDINGS[st.ending].title})`;
+    if (navigator.share) navigator.share({ text, url: location.href }).catch(() => {});
+    else navigator.clipboard?.writeText(`${text} ${location.href}`).then(() => say('결과가 복사됐어!'));
+    return;
+  }
+  else if (act === 'restart') { st = G.newGame(st.raw); screen = 'title'; }
+  if (st?.ending === 'conquer' && screen === 'market') screen = 'ending';
+  if (screen === 'ending' && prev !== 'ending') { bgm(false); sfx(st.ending === 'conquer' ? 'fanfare' : 'down'); }
+  render();
+});
+
+// ── 시작 ──
+render();
+loadMarkets()
+  .then((markets) => { st = G.newGame(markets); screen = 'title'; render(); })
+  .catch((e) => { error = e.message + ' (F12 콘솔 확인)'; render(); });

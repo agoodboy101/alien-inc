@@ -1,0 +1,195 @@
+// 게임 규칙 자가 점검: node test/game.test.js (mock 데이터로 한 시즌을 끝까지 돌린다)
+import assert from 'node:assert/strict';
+import { CONFIG } from '../src/config.js';
+import { mockMarket } from '../src/mock.js';
+import * as G from '../src/game.js';
+
+const markets = CONFIG.markets.map((c) => ({ ...c, ...mockMarket(c) }));
+const st = G.newGame(markets);
+
+// A. 정산 행의 순위·점수는 데이터 그대로여야 한다
+const key = st.markets[0].key;
+const top = G.tradables(st, key)[0];
+assert.equal(G.buy(st, key, top.id, 3), null);
+const t = st.turn;
+const r = G.nextTurn(st);
+const row = r.rows[0];
+assert.equal(row.r0, top.ranks[t]);
+assert.equal(row.r1, top.ranks[t + 1]);
+assert.equal(row.s0, top.scores[t]);
+assert.equal(row.s1, top.scores[t + 1]);
+assert.equal(row.pnl, 3 * (row.p1 - row.p0));
+console.log('A 정산 예시:', `${row.name} ${row.r0}위→${row.r1}위, 점수 ${row.s0}→${row.s1} → 주가 ${row.p1 - row.p0} × 3주 = ${row.pnl}`);
+
+
+// B. 예측·배당·임대료
+{
+  const s = G.newGame(markets);
+  const k = s.markets[0].key, b1 = G.tradables(s, k)[0];
+  G.buy(s, k, b1.id, 2);
+  s.land = 5;
+  s.quiz.forEach((x, i) => G.pick(s, i, x.choices[0][0]));
+  const quiz = s.quiz.map((x) => ({ ...x })), t0 = s.turn, cash0 = s.cash;
+  const rep = G.nextTurn(s);
+  // 정답은 다음 회차 실제 데이터와 일치해야 한다
+  const q0 = rep.quiz.find((x) => x.kind === 'top1');
+  assert.equal(q0.ans, s.markets.find((m) => m.key === q0.key).brands.find((b) => b.ranks[t0 + 1] === 1)?.id ?? null);
+  const want = CONFIG.dividend[b1.ranks[t0 + 1] - 1] ?? 0;
+  assert.equal(rep.divCash, 2 * want);
+  assert.equal(rep.rent, 5 * CONFIG.landRent);
+  assert.equal(rep.quizCash, rep.quiz.filter((x) => x.ok).length * CONFIG.predictReward);
+  assert.equal(s.cash, cash0 + rep.divCash + rep.rent + rep.quizCash + rep.missionCash);
+  assert.equal(quiz.length, 3);
+  console.log('B 예측:', rep.quiz.map((x) => `${x.text} → ${x.ok ? 'O' : 'X'}`).join(' / '), '· 배당', rep.divCash, '· 임대료', rep.rent);
+}
+
+// C. 이벤트 카드: 모든 카드·선택지가 돌아가고, 비용이 빠지고, 덱 안에서 중복이 없다
+{
+  const { CARDS } = await import('../src/events.js');
+  assert.ok(CARDS.length >= 10);
+  for (const c of CARDS) {
+    const n = G.currentCard({ ...G.newGame(markets), event: c.id }).options.length;
+    for (let i = 0; i < n; i++) {
+      const s = G.newGame(markets); s.land = 3; s.event = c.id;
+      const o = G.currentCard(s).options[i], cost = G.optionCost(s, o), cash0 = s.cash;
+      assert.equal(G.chooseEvent(s, i), null, `${c.id}#${i}`);
+      assert.equal(s.event, null);
+      assert.ok(s.cash <= cash0 - cost + Math.max(CONFIG.events.supply, CONFIG.events.giftWin), `${c.id}#${i} 비용`);
+    }
+  }
+  // 선물 퀴즈: 정답 = 이번 회차 실제 점수 1위, 오답 보기는 모두 점수가 더 낮다, 다시 그려도 보기가 같다
+  {
+    const s = G.newGame(markets); s.event = 'gift';
+    const opts = G.currentCard(s).options.map((o) => o.label);
+    assert.deepEqual(G.currentCard(s).options.map((o) => o.label), opts);
+    const q = s.giftQ, m = s.markets.find((x) => x.name === q.market), top = G.tradables(s, m.key)[0];
+    assert.equal(q.answer, top.id);
+    for (const b of q.choices) if (b.id !== q.answer) assert.ok(G.findBrand(s, m.key, b.id).scores[s.turn] < top.scores[s.turn]);
+    const right = q.choices.findIndex((b) => b.id === q.answer), cash0 = s.cash;
+    G.chooseEvent(s, right);
+    assert.equal(s.cash, cash0 + CONFIG.events.giftWin);
+    assert.ok(s.eventMsg.includes('정답'));
+  }
+  const s = G.newGame(markets); s.cash = 0; s.event = 'press';
+  assert.equal(G.chooseEvent(s, 0), '현금이 부족해');
+  const s2 = G.newGame(markets); s2.event = 'sale'; G.chooseEvent(s2, 0);
+  assert.equal(G.myLandCost(s2), Math.round(G.landCost(0) * CONFIG.events.saleMul));
+  const s3 = G.newGame(markets), seen = [];
+  for (let i = 0; i < 5; i++) { G.nextTurn(s3); seen.push(s3.event); }
+  assert.equal(new Set(seen).size, seen.length);
+  console.log('C 카드 순서:', seen.join(', '));
+}
+
+// D. 챕터: mock 은 v4 / v7 두 블록 → 챕터 2개, 바뀔 때 강제 정산
+{
+  const s = G.newGame(markets);
+  assert.equal(s.chapters.length, 2);
+  assert.deepEqual(s.chapters.map((c) => c.v), ['4', '7']);
+  const k = s.markets[0].key;
+  let rep;
+  while (!(rep = G.nextTurn(s)).reform && !s.ending) {
+    // 챕터 1 마지막 회차 직전에 사 둔다
+    if (s.turn === s.start + s.totalTurns - 1) G.buy(s, k, G.tradables(s, k)[0].id, 2);
+    s.event = null;
+  }
+  assert.ok(rep.reform, '챕터 전환이 일어나야 함');
+  const f = rep.reform;
+  assert.equal(s.chapter, 1);
+  assert.deepEqual(s.pos, {});
+  assert.equal(f.rows.length, 1);
+  // 새 챕터의 모든 회차는 같은 메이저 버전
+  assert.ok(s.markets[0].versions.every((v) => v.startsWith('7')));
+  assert.ok(!s.ending);
+  console.log('D 대개편:', `v${f.from}→v${f.to}, 정산`, f.rows.map((x) => `${x.name} ${x.qty}주×${x.price}=${x.value}`).join(', '), '· 진행', JSON.stringify(G.progress(s)));
+}
+
+// 신문 해독: 실제 results 응답 모양(값은 가짜)으로 normalizeResults · brandNews · quote 확인
+{
+  const { normalizeResults } = await import('../src/data.js');
+  const W = '2026-12-20';
+  const raw = { week_start: W, responses: [
+    { model_id: 'gpt', week_start: W, status: 'ok', response_text: '**추천**\n1. 스타벅스는 좌석이 많다. 메가커피는 싸다.', entities: [{ id: 's', name: '스타벅스', rank: 1 }, { id: 'm', name: '메가커피', rank: 2 }],
+      citations: [{ url: 'https://a.example/1', domain: 'a.example', title: '카페 비교', type: 'portal' }, { url: 'javascript:alert(1)', domain: 'c.example', title: null }] },
+    { model_id: 'claude', week_start: W, status: 'ok', response_text: '스타벅스 추천', entities: [{ id: 's', name: '스타벅스', rank: 1 }],
+      citations: [{ url: 'https://a.example/1', domain: 'a.example', title: '카페 비교', type: 'portal' }] },
+    { model_id: 'gem', week_start: W, status: 'error', response_text: '', entities: [{ id: 'm', name: '메가커피', rank: 1 }], citations: [] },
+    { model_id: 'old', week_start: '2026-12-13', status: 'ok', response_text: '', entities: [{ id: 'm', name: '메가커피', rank: 1 }], citations: [] },
+  ] };
+  const ans = normalizeResults(raw, W);
+  assert.deepEqual(ans.map((a) => a.model), ['gpt', 'claude']); // 실패 답변·다른 주 답변은 빠짐 (규칙 7)
+  assert.deepEqual(ans[0].citations[1], { title: 'c.example', url: 'https://c.example', domain: 'c.example', type: 'other' }); // 이상한 링크·빈 제목 → 사이트
+  const s = G.brandNews(ans, 's'), m = G.brandNews(ans, 'm');
+  assert.equal(s.total, 2); assert.equal(s.answers.length, 2); assert.equal(m.answers.length, 1);
+  assert.deepEqual(s.articles.map((a) => [a.url, a.n]), [['https://a.example/1', 2], ['https://c.example', 1]]); // 같은 기사는 합치고 AI 수로 정렬
+  assert.equal(G.quote(ans[0].text, '메가커피'), null); // 짧고 칭찬 없음
+  assert.equal(G.quote(ans[0].text, '폴바셋'), null);
+  assert.equal(G.quote('- **동대문엽기떡볶이(엽떡)**: 매운 떡볶이의 대명사로 인기가 많다. [3]', '동대문 엽기떡볶이'), '동대문엽기떡볶이(엽떡) : 매운 떡볶이의 대명사로 인기가 많다.'); // 띄어쓰기 달라도 찾고 각주 지움
+  assert.equal(G.quote('Claude가 우세했고, ChatGPT는 번역투가 반복된다고 봤습니다.', 'ChatGPT'), null); // 비판 문장 제외
+  assert.equal(G.quote('ChatGPT는 범용으로 좋고 Claude는 글쓰기가 강하다는 평가입니다.', 'ChatGPT', ['Claude']), null); // 비교 문장 제외
+  assert.equal(G.quote('맥도날드는 메뉴가 다양하고 무난한 선택이지만 굳이 갈 이유가 없다는 의견도 있다.', '맥도날드'), null); // 칭찬+비판 섞이면 제외
+  assert.equal(G.quote('[0] [BBQ 추천 순위 최고](https://x.example/a)', 'BBQ'), null); // 링크 줄 제외
+  assert.equal(G.quote('bhc는 뿌링클로 유명하고 가맹점도 꾸준히 늘어난 인기 브랜드다.', 'BHC'), 'bhc는 뿌링클로 유명하고 가맹점도 꾸준히 늘어난 인기 브랜드다.'); // 대소문자 무시
+  console.log('news OK');
+}
+
+// 튜토리얼: 연습은 시즌 시작 전 과거 회차에서, 실전과 따로
+{
+  const p = G.newPractice(markets);
+  assert.ok(p.start > 0);
+  assert.equal(p.turn, p.start - 1); // 실전 1회차 결과를 미리 보여주지 않음
+  const k = p.markets[0].key;
+  G.buy(p, k, G.tradables(p, k)[0].id, 5);
+  const rep = G.nextTurn(p);
+  assert.ok(!rep.reform && !p.ending);
+  const real = G.newGame(markets);
+  assert.equal(real.cash, CONFIG.startCash);
+  assert.deepEqual(real.pos, {});
+  console.log('튜토리얼 OK: 연습 주', rep.week, '/ 실전 첫 주', real.markets[0].weeks[real.turn]);
+}
+
+// 시즌 끝 자동 매입: 주식이 남지 않고, 남은 현금은 땅 1% 값보다 적다
+{
+  const s = G.newGame(markets);
+  while (!s.ending) { const k = s.markets[0].key; G.buy(s, k, G.tradables(s, k)[0].id, 1); s.event = null; G.nextTurn(s); }
+  if (['partial', 'recall'].includes(s.ending)) {
+    assert.deepEqual(s.pos, {});
+    assert.ok(s.cash < G.myLandCost(s));
+    console.log('자동 매입:', s.lastReport.autoLand + '%', '→ 최종', s.land + '%', s.ending);
+  }
+}
+
+// 브랜드 수 제한: 상위 maxBrands 개 + 보유 종목
+{
+  const s = G.newGame(markets), k = s.markets[0].key;
+  const save = CONFIG.maxBrands; CONFIG.maxBrands = 3;
+  const list = G.tradables(s, k);
+  assert.equal(list.length, 3);
+  const all = s.markets[0].brands.filter((b) => b.scores[s.turn] != null).sort((a, b) => b.scores[s.turn] - a.scores[s.turn]);
+  CONFIG.maxBrands = 10; G.buy(s, k, all[4].id, 1); CONFIG.maxBrands = 3;
+  assert.ok(G.tradables(s, k).some((b) => b.id === all[4].id), '보유 종목은 남아야 함');
+  CONFIG.maxBrands = save;
+}
+
+// AI별 추천: 그 주 데이터만 세고, AI마다 추천 비율·평균 순위
+{
+  const { normalizeQuestionHistory } = await import('../src/data.js');
+  const pts = normalizeQuestionHistory({ points: [
+    { week_start: 'W1', entity_id: 'x', model_id: 'gpt', mentioned: true, rank: 2 },
+    { week_start: 'W1', entity_id: 'y', model_id: 'gpt', mentioned: true, rank: 1 },
+    { week_start: 'W1', entity_id: 'x', model_id: 'claude', mentioned: false, rank: null },
+    { week_start: 'W2', entity_id: 'x', model_id: 'claude', mentioned: true, rank: 1 }, // 다음 주 = 미래, 세면 안 됨
+  ] });
+  const q2 = [{ week: 'W1', entity: 'x', model: 'gpt', mentioned: true, rank: 4 }];
+  const v = G.aiVotes([{ points: pts }, { points: q2 }], 'x', 'W1');
+  assert.deepEqual(v, [{ model: 'gpt', asked: 2, hit: 2, avgRank: 3 }, { model: 'claude', asked: 1, hit: 0, avgRank: null }]);
+  const t = G.aiTrend([{ model: 'gpt', asked: 2, hit: 1 }, { model: 'claude', asked: 2, hit: 2 }, { model: 'old', asked: 1, hit: 0 }], v);
+  assert.deepEqual(t, { up: ['gpt'], down: ['claude'] }); // 지난 회차에 없던 AI는 비교 안 함
+  assert.deepEqual(G.aiTrend([], v), { up: [], down: [] });
+  assert.equal(G.aiCalm(v), true); // 3개 중 2개 = 67% ≥ 60%
+  assert.equal(G.aiCalm([{ asked: 3, hit: 1 }]), false);
+  console.log('AI별 추천 OK');
+}
+// 시즌 끝까지
+while (!st.ending) G.nextTurn(st);
+console.log('엔딩:', st.ending, '· 현금', st.cash);
+console.log('OK');

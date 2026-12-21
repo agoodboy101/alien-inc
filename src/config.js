@@ -1,0 +1,60 @@
+// 게임 밸런스는 전부 여기서 조절한다.
+export const CONFIG = {
+  // 시장 = GenRank 카테고리. key 를 알면 검색 호출을 아낄 수 있다.
+  markets: [
+    { key: 'services-restaurant-brands', q: '외식', label: '외식 프랜차이즈', icon: '🍔', img: 'icon-food' },
+    { key: 'places-cafes', q: '카페', label: '카페 및 베이커리', icon: '☕', img: 'icon-cafe' },
+    { key: 'software-ai-assistants', q: 'AI', label: 'AI 어시스턴트', icon: '🤖', img: 'icon-ai',
+      // 같은 회사 중복·기업용 요금제는 목록에서 뺀다 (점수는 안 건드림, 화면 순위는 API 순위 그대로라 번호가 건너뛸 수 있음)
+      hide: ['Microsoft Copilot (Microsoft 365용)', 'Microsoft Copilot', 'OpenAI ChatGPT Enterprise', 'ChatGPT Team',
+        'Claude for Enterprise', 'Google Gemini for Workspace', 'Gemini for Google Workspace', 'Gemini Deep Research'] },
+    // 커피·스마트폰은 회사가 아니라 상품명(원두, 폰 모델)이 섞여 있어서 교체 (2026-12-20)
+  ],
+  minTurns: 3,             // 시즌 최소 회차 (모자라면 차트용 과거 회차를 줄인다)
+  seasonTurns: 8,          // 시즌 길이 (회차 수)
+  maxBrands: 8,            // 시장마다 거래할 수 있는 브랜드 수 (그 회차 순위 상위 N개 + 내가 가진 종목)
+  lookback: 1,             // 챕터 앞에서 차트로만 보여줄 과거 회차 수 (연습 턴도 여기서 함. 0이면 연습이 실전 1회차와 겹침)
+  startCash: 10000,        // 시작 자금
+  priceScale: 10,          // 게임 주가 = GenRank 점수 × priceScale
+  eventWindow: [5, 20],    // 긴급 보고가 뜨는 때: 거래소에 들어온 뒤 몇 초~몇 초 사이 랜덤 (제한 시간은 없음)
+  aiQuestions: 3,          // AI별 추천 도청에 쓰는 질문 수 (시장마다 처음 열 때 이 수 + 1번 API 호출)
+  aiCalmRate: 0.6, // AI 전체 추천률이 이 이상이면 "잔잔한 편" 표시
+  energyPerTurn: 3,        // 턴마다 쓸 수 있는 도청 에너지 (차트는 무료, 추가 정보에만 씀)
+  landBaseCost: 300,       // 지구 1% 가격 (밸런스 시뮬, 카페·AI 시장 기준: 안 하면 ~40% 실패, 1위만 사도 ~66%, 완벽하면 100%)
+  landCostGrowth: 0,       // 1% 살 때마다 다음 1% 가격 상승률 (0 = 고정가. 올리면 정복이 급격히 어려워짐)
+  seasonGoalLand: 50,      // 시즌 목표 매입률(%) — 못 채우면 소환 엔딩
+  missionReward: 1500,     // 임무 성공 보상
+  rivalLandShare: 0.4,     // 라이벌이 매 턴 현금 중 땅에 쓰는 비율
+  predictReward: 500,      // 예측 문제 정답 1개당 보상
+  dividend: [30, 20, 10],  // 보유 브랜드가 TOP3일 때 1주당 배당 (1위, 2위, 3위)
+  landRent: 10,            // 지구 1%당 매 턴 임대료
+  // 이벤트 카드 숫자 (카드 내용은 src/events.js)
+  events: {
+    supply: 1500,          // 본부 보급선 현금
+    saleMul: 0.7,          // 블랙프라이데이 땅값 배율 (이번 턴)
+    repair: 400,           // 도청 장치 수리비
+    hush: 800,             // 기자 입막음 비용
+    pressMul: 1.2,         // 기자 무시 시 다음 턴 땅값 배율
+    offering: 500,         // 치킨 신 제물 (이번 턴 예측 보상 2배)
+    spyRival: 2,           // 스파이 정보 받으면 라이벌 매입률 +%
+    tax: 600,              // 우주 세금
+    goods: 800,            // UFO 굿즈 판매 수익
+    goodsMul: 1.1,         // 굿즈 판매 시 다음 턴 땅값 배율
+    snack: 600,            // 떡볶이 회식비
+    dealMul: 0.5,          // 급매 땅값 배율
+    gift: 500,             // 사령관 생일 선물 (이번 턴 임무 보상 2배)
+    rest: 300,             // 휴가비
+    lottery: 300,          // 복권 값
+    lotteryWin: 1200,      // 복권 당첨금 (반반 확률)
+    party: 400,            // 라이벌 파티 선물
+    partyRival: 2,         // 파티 가면 라이벌 매입률 -%
+    cat: 300,              // 고양이 츄르
+    subscribe: 500,        // 청약 계약금
+    subscribeMul: 0.8,     // 청약 시 다음 턴 땅값 배율
+    momcall: 1000,         // 엄마 용돈
+    fortune: 400,          // 점집 복채 (이번 턴 예측 보상 1.5배)
+    meteor: 400,           // 운석 보험료
+    giftWin: 2000,         // 사령관 선물 퀴즈 정답 보상 (오답이면 이번 턴 임무 보상 절반)
+    presidentLand: 5,      // 대통령 딜 성공 시 지구 +% (반반 확률)
+  },
+};
