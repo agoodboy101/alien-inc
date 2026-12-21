@@ -414,6 +414,7 @@ function viewEnding() {
     <p>지구 매입률 <b class="g">${st.land}%</b> · 수익률 <b>${ret.toFixed(1)}%</b> · 라이벌 ${st.rival.land}%</p>
     <button class="big" data-act="share">결과 공유하기</button>
     <button data-act="restart">다시 하기</button>
+    ${IS_MOCK ? '' : `<p class="dim">시즌 끝! 지금 실제 AI 추천 순위 보기: ${st.raw.map((m) => gr('c', m.key, `${esc(m.label)}↗`)).join(' · ')} (GenRank.com)</p>`}
   </section>${footer()}`;
 }
 
