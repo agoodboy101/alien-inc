@@ -286,7 +286,7 @@ function viewMarket() {
         </div>
       </aside>
       <main class="panel">
-        <nav>${st.markets.map((x) => `<button class="tab ${x.key === st.current ? 'on' : ''}" data-act="tab" data-key="${esc(x.key)}">${ico(x.img)} ${esc(x.name)}</button>`).join('')}</nav>
+        <nav>${st.markets.map((x) => `<button class="tab ${x.key === st.current ? 'on' : ''}" data-act="tab" data-key="${esc(x.key)}">${ico(x.img)} <span class="tab-full">${esc(x.name)}</span><span class="tab-short">${esc(x.short ?? x.name)}</span></button>`).join('')}</nav>
         <p class="dim">💡 주가 = AI 추천 점수 × ${CONFIG.priceScale}. AI가 더 많이 추천할수록 오른다.</p>
         <table class="mkt">
           <tr><th>순위</th><th>브랜드</th><th>점수</th><th>주가</th><th>전 회차 대비</th><th>보유</th></tr>

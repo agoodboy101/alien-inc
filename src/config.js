@@ -2,9 +2,9 @@
 export const CONFIG = {
   // 시장 = GenRank 카테고리. key 를 알면 검색 호출을 아낄 수 있다.
   markets: [
-    { key: 'services-restaurant-brands', q: '외식', label: '외식 프랜차이즈', icon: '🍔', img: 'icon-food' },
-    { key: 'places-cafes', q: '카페', label: '카페 및 베이커리', icon: '☕', img: 'icon-cafe' },
-    { key: 'software-ai-assistants', q: 'AI', label: 'AI 어시스턴트', icon: '🤖', img: 'icon-ai',
+    { key: 'services-restaurant-brands', q: '외식', label: '외식 프랜차이즈', short: '외식', icon: '🍔', img: 'icon-food' },
+    { key: 'places-cafes', q: '카페', label: '카페 및 베이커리', short: '카페', icon: '☕', img: 'icon-cafe' },
+    { key: 'software-ai-assistants', q: 'AI', label: 'AI 어시스턴트', short: 'AI', icon: '🤖', img: 'icon-ai',
       // 같은 회사 중복·기업용 요금제는 목록에서 뺀다 (점수는 안 건드림, 화면 순위는 API 순위 그대로라 번호가 건너뛸 수 있음)
       hide: ['Microsoft Copilot (Microsoft 365용)', 'Microsoft Copilot', 'OpenAI ChatGPT Enterprise', 'ChatGPT Team',
         'Claude for Enterprise', 'Google Gemini for Workspace', 'Gemini for Google Workspace', 'Gemini Deep Research'] },
