@@ -26,6 +26,13 @@ export const CONFIG = {
     surge: 3,              // 한 회차에 이 계단 이상 오르면 급등 속보
     max: 5,                // 정산 화면에 보여줄 속보 수
   },
+  // AI 의견 분열 = 위험도: 이번 회차에 이 브랜드를 추천한 AI 비율 (game.js riskOf). 시장 탭을 열면 자동 계산
+  risk: {
+    stable: 0.6,           // 추천한 AI 비율이 이 이상이면 안정
+    high: 0.3,             // 이 이하면 고위험 (AI 의견이 갈림)
+    dividendMul: { stable: 1, normal: 1, high: 0 },    // 배당 배율 (고위험은 배당 없음)
+    quizMul: { stable: 1, normal: 1, high: 1.5 },      // 예측 문제에 이 브랜드가 나오면 보상 배율 (여러 개면 가장 큰 값)
+  },
   // 도청 종합 신호: 근거 3개(순위 추세·AI 동의 수·출처 성격)가 각각 +1/0/-1 → 합쳐서 판정 (game.js signal)
   signal: {
     rankMove: 1,           // 최근 3회차 동안 순위가 이 계단 이상 오르면 +1, 내리면 -1

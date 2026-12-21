@@ -81,6 +81,7 @@ export function newGame(raw) {
     raw, chapters,
     cash: CONFIG.startCash, pos: {}, land: 0, landSpent: 0, upg: {}, // upg = 산 업그레이드
     mods: {}, pending: {}, event: null, deck: [], // 이벤트 카드 효과 (이번 턴 / 다음 턴)
+    risk: {}, // 이번 회차 위험도 (시장 탭을 열면 AI 데이터로 채움)
     rival: { cash: CONFIG.startCash, pos: {}, land: 0 },
     lastReport: null, ending: null,
     current: raw[0].key,
@@ -250,6 +251,20 @@ export function aiTrend(prev, now) {
 // 의견 일치: 전체 추천률이 높으면 다음 회차 점수가 덜 출렁였다 (카페 변동폭 5.7 vs 7.4)
 export const aiCalm = (votes) => votes.reduce((s, v) => s + v.hit, 0) / votes.reduce((s, v) => s + v.asked, 0) >= CONFIG.aiCalmRate;
 
+// ── 위험도: 이번 회차 AI 동의 비율 → 안정/보통/고위험. st.risk[시장|id] 에 이번 회차 것만 저장 (회차가 바뀌면 비움) ──
+export function riskOf(votes) {
+  if (!votes.length) return null;
+  const { yes, of } = aiAgree(votes), r = yes / of;
+  return r >= CONFIG.risk.stable ? 'stable' : r <= CONFIG.risk.high ? 'high' : 'normal';
+}
+export function setRisk(st, key, questions) {
+  const wk = st.markets.find((m) => m.key === key).weeks[st.turn];
+  for (const b of tradables(st, key)) { const lv = riskOf(aiVotes(questions, b.id, wk)); if (lv) st.risk[posKey(key, b.id)] = lv; }
+}
+export const riskAt = (st, key, id) => st.risk?.[posKey(key, id)] ?? 'normal';
+// 예측 문제 하나의 보상 배율: 문제에 나온 브랜드 중 가장 큰 위험도 배율
+export const quizRiskMul = (st, x) => Math.max(1, ...(x.id ? [x.id] : x.choices.map(([id]) => id)).map((id) => CONFIG.risk.quizMul[riskAt(st, x.key, id)]));
+
 // ── 도청 종합 신호: 실제 데이터 3가지를 +1/0/-1 로 바꿔 합친다 (점수는 안 건드림, 힌트일 뿐) ──
 // 순위 추세: 지금 회차 포함 최근 3회차 (같은 챕터 = 같은 방법론). 순위 밖(null)은 뺀다. 양수 = 순위가 올랐다
 export function rankTrend(b, t) {
@@ -384,8 +399,9 @@ export function nextTurn(st) {
     const p0 = priceAt(b, t), p1 = priceAt(b, t + 1) ?? p0;
     const pnl = q * (p1 - p0);
     // 정산 화면에서 '왜' 벌었는지 보여주려고 순위·점수 변화를 API 값 그대로 담는다
-    const div = q > 0 ? q * (CONFIG.dividend[b.ranks?.[t + 1] - 1] ?? 0) : 0; // 다음 회차 TOP3면 배당 (공매도는 없음)
-    report.rows.push({ name: b.name, qty: q, p0, p1, pnl, div, r0: b.ranks?.[t], r1: b.ranks?.[t + 1], s0: scoreAt(b, t), s1: b.scores[t + 1],
+    const risk = riskAt(st, key, id); // 산 회차(t)의 위험도
+    const div = q > 0 ? Math.round(q * (CONFIG.dividend[b.ranks?.[t + 1] - 1] ?? 0) * CONFIG.risk.dividendMul[risk]) : 0; // 다음 회차 TOP3면 배당 (공매도는 없음)
+    report.rows.push({ name: b.name, qty: q, p0, p1, pnl, div, risk, r0: b.ranks?.[t], r1: b.ranks?.[t + 1], s0: scoreAt(b, t), s1: b.scores[t + 1],
       hist: b.scores.slice(0, t + 2) }); // 개표 화면 차트용 (챕터가 바뀌어도 이 챕터 점수로 그리도록 복사)
     report.divCash = (report.divCash || 0) + div;
     report.byMarket[key] = (report.byMarket[key] || 0) + pnl;
@@ -402,8 +418,9 @@ export function nextTurn(st) {
   st.cash += report.missionCash;
   report.divCash ||= 0;
   report.rent = st.land * CONFIG.landRent;
-  report.quiz = st.quiz.map((x) => { const ans = quizAnswer(st, x, t); return { ...x, ans, ok: x.pick != null && x.pick === ans }; });
-  report.quizCash = report.quiz.filter((x) => x.ok).length * quizReward(st);
+  report.quiz = st.quiz.map((x) => { const ans = quizAnswer(st, x, t); return { ...x, ans, ok: x.pick != null && x.pick === ans, mul: quizRiskMul(st, x) }; });
+  report.quizCash = report.quiz.filter((x) => x.ok).reduce((a, x) => a + Math.round(quizReward(st) * x.mul), 0);
+  st.risk = {}; // 위험도는 회차마다 새로 계산
   st.cash += report.divCash + report.rent + report.quizCash;
   st.lastReport = report;
 

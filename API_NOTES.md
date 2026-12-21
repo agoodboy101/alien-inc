@@ -27,9 +27,10 @@
 - matrix 는 최근 4주 합계뿐이라 안 씀 → `/categories/{key}/questions`(질문 목록) + `/questions/{slug}/history?weeks=26`
 - history 모양: `{ entities:[{id,name}], points:[{week_start, entity_id, model_id, mentioned, rank}] }` = 주별 × AI별 × 브랜드(질문별 상위 10)
 - 시장마다 처음 열 때 1 + aiQuestions(3)번 호출, 하루 캐시. 화면엔 그 회차 주 데이터만
+- 위험도 배지(2026-12-21)도 같은 데이터: 시장 탭을 열면 자동으로 불러옴 (도청을 안 열어도 시장마다 4번, 하루 캐시)
 
 ## 나중에 쓸 수 있는 것
-- `/categories/{key}/graph` 같이 언급된 브랜드 (시너지 같은 기능)
+- `/categories/{key}/graph` 같이 언급된 브랜드: **최근 4주 합계뿐, week 파라미터 없음** → 과거 회차 시즌에 쓰면 미래 정보 누설(규칙 7)이라 안 씀 (2026-12-21 명세 확인)
 - `/entities/{id}/overview` 브랜드 한 개 요약
 - `/models` 어떤 AI 서비스를 추적하는지
 

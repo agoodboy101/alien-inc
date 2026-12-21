@@ -218,3 +218,7 @@ td .ico { width: 26px; height: 26px; }
 .breaking h3 { margin: 0 0 6px; color: var(--r); animation: blinkq 1s 3; }
 .breaking p { margin: 4px 0; }
 .news-new b:first-of-type, .news-surge b:first-of-type { color: var(--g); }
+
+/* 위험도 배지 (AI 의견 분열) */
+.risk { font-size: 11px; white-space: nowrap; }
+.risk-high { color: var(--r); }

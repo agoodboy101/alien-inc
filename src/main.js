@@ -222,7 +222,7 @@ function eventPopup() {
 
 function quizPanel() {
   if (!st.quiz.length) return '';
-  return `<h4>🔮 예측 (정답당 +${won(G.quizReward(st))}, 다음 회차로 넘어가면 채점)</h4>` + st.quiz.map((x, i) => `<div class="quiz"><p>${esc(x.text)}</p>
+  return `<h4>🔮 예측 (정답당 +${won(G.quizReward(st))}, 다음 회차로 넘어가면 채점)</h4>` + st.quiz.map((x, i) => `<div class="quiz"><p>${esc(x.text)}${G.quizRiskMul(st, x) > 1 ? ` <b class="r">🔴 고위험 ×${G.quizRiskMul(st, x)}</b>` : ''}</p>
     ${x.choices.map(([v, label]) => `<button class="pick ${x.pick === v ? 'on' : ''}" data-act="pick" data-i="${i}" data-v="${esc(v)}">${esc(label)}</button>`).join(' ')}</div>`).join('');
 }
 
@@ -282,11 +282,12 @@ function viewMarket() {
           ${rows.map((b) => {
             const p = G.priceAt(b, st.turn), d = pct(p, prev(b)), q = G.qtyOf(st, m.key, b.id);
             return `<tr class="${st.selected === b.id ? 'sel' : ''}" data-act="select" data-id="${esc(b.id)}">
-              <td>${rk(b.ranks?.[st.turn])}</td><td title="${esc(b.name)}">${ico(m.img)} ${esc(b.name)}</td><td>${b.scores[st.turn]}</td><td>${p.toLocaleString()}</td>
+              <td>${rk(b.ranks?.[st.turn])}</td><td title="${esc(b.name)}">${ico(m.img)} ${esc(b.name)} ${riskBadge(m.key, b.id)}</td><td>${b.scores[st.turn]}</td><td>${p.toLocaleString()}</td>
               <td class="${d > 0 ? 'g' : d < 0 ? 'r' : ''}">${d > 0 ? '▲' : d < 0 ? '▼' : '-'} ${Math.abs(d).toFixed(1)}%</td>
               <td>${q || ''}</td></tr>`;
           }).join('')}
         </table>
+        ${Object.keys(st.risk).length ? `<p class="dim">위험도 = 이번 회차 AI 의견 일치 (🟢 안정 · 🟡 보통 · 🔴 고위험: 추천한 AI ${Math.round(CONFIG.risk.high * 100)}% 이하). 고위험은 배당 ×${CONFIG.risk.dividendMul.high}, 예측 보상 ×${CONFIG.risk.quizMul.high}</p>` : ''}
         <div class="trade">
           <label>수량 <input type="number" min="1" value="${qty}" id="qty"></label>
           <span>보유 현금 <b class="g">${won(st.cash)}</b></span>
@@ -327,9 +328,10 @@ function viewReport() {
     ${r.quiz.length ? `<h3>🔮 예측 결과</h3><table>${r.quiz.map((x) => {
       const name = (v) => x.choices.find(([c]) => c === v)?.[1] ?? '-';
       return `<tr><td>${esc(x.text)}</td><td>내 답: ${esc(name(x.pick))}</td><td>정답: ${esc(x.ans == null ? '없음' : name(x.ans))}</td>
-        <td class="${x.ok ? 'g' : 'r'}">${x.ok ? '⭕' : x.pick == null ? '미응답' : '❌'}</td></tr>`;
+        <td class="${x.ok ? 'g' : 'r'}">${x.ok ? '⭕' : x.pick == null ? '미응답' : '❌'}${x.mul > 1 ? ` ×${x.mul}` : ''}</td></tr>`;
     }).join('')}</table>` : ''}
     ${r.quizCash ? `<p>🔮 예측 보상 +<b class="g" ${cnt(r.quizCash)}>${won(r.quizCash)}</b></p>` : ''}
+    ${r.rows.filter((x) => !x.div && x.qty > 0 && x.risk === 'high' && CONFIG.dividend[x.r1 - 1]).map((x) => `<p class="dim">🔴 ${esc(x.name)} ${x.r1}위지만 고위험(AI 의견 분열)이라 배당 없음</p>`).join('')}
     ${r.rows.filter((x) => x.div).map((x) => `<p>💰 배당: ${esc(x.name)} ${x.r1}위 × ${x.qty}주 <b class="g">+${won(x.div)}</b></p>`).join('')}
     ${r.rent ? `<p>🏠 땅 임대료: 지구 ${st.land}% +<b class="g" ${cnt(r.rent)}>${won(r.rent)}</b></p>` : ''}
     ${r.vault ? `<div class="bubble">🛸 우주선 금고 발동! 파산 직전에 비상금이 나와 총자산이 ${won(CONFIG.vaultCash)}이 됐다. 다음은 없다…</div>` : ''}
@@ -375,6 +377,7 @@ function render() {
   app.className = tutorial ? 'tuto' : '';
   if (screen !== 'loading') app.innerHTML = views[screen]() + (tutorial || screen === 'briefing' ? '<button class="skip" data-act="skip">튜토리얼 건너뛰기 ✕</button>' : '')
     + `<button class="mute" data-act="mute" aria-label="효과음 켜기/끄기">${muted ? '🔇' : '🔊'}</button>`;
+  if (screen === 'market') fillRisk();
   if (screen === 'market' && st.selected && st.unlocked[`${st.current}:cite`]) fillNews();
   if (screen === 'market' && st.selected && (st.unlocked[`${st.selected}:ai`] || st.upg.decoder)) fillAiVotes();
   if (screen === 'ending' && document.querySelector('.contract')) countUp();
@@ -421,6 +424,19 @@ async function fillAiVotes() {
       + votes.map((v) => `<div class="bar"><span>${esc(AI_NAME[v.model] || v.model.split('/').pop())}</span><i style="width:${(v.hit / v.asked) * 100}%"></i><em>${v.avgRank ? `${v.avgRank.toFixed(1)}위` : '✕'}</em></div>`).join('')
       + `<p class="dim">막대 = 질문 ${qs.length}개 중 추천한 비율 · 숫자 = 추천할 때 평균 순위<br>도청한 질문: "${esc(qs[0]?.text ?? '')}"${qs.length > 1 ? ` 외 ${qs.length - 1}개` : ''} · ${esc(wk)} 기준</p>`;
   } catch (e) { const box = document.getElementById('aivotes'); if (box) box.textContent = '도청 실패: ' + e.message; }
+}
+
+// 위험도 배지: 시장 탭을 처음 열 때 AI 데이터(하루 캐시)로 이번 회차 위험도를 계산. 실패하면 배지 없이 '보통' 취급
+const RISK = { stable: '🟢 안정', normal: '🟡 보통', high: '🔴 고위험' };
+const riskBadge = (key, id) => (st.risk[`${key}|${id}`] ? `<small class="risk risk-${G.riskAt(st, key, id)}">${RISK[G.riskAt(st, key, id)]}</small>` : '');
+async function fillRisk() {
+  const s = st, m = market(), k = `${m.key}:${s.chapter}:${s.turn}`;
+  if ((s.riskDone ||= {})[k]) return;
+  s.riskDone[k] = true;
+  try {
+    G.setRisk(s, m.key, await loadAiAnswers(m));
+    if (st === s && screen === 'market' && s.turn === Number(k.split(':')[2])) render();
+  } catch (e) { console.warn('위험도 계산 실패', e); }
 }
 
 // 도청 종합 신호: 순위 추세 + AI 동의 수 + (신문 해독을 열었으면) 출처 성격. 근거 숫자를 같이 보여준다

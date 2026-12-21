@@ -241,6 +241,26 @@ console.log('A 정산 예시:', `${row.name} ${row.r0}위→${row.r1}위, 점수
   assert.deepEqual(G.breakingNews(s, 1).map((n) => `${n.kind}:${n.name}`).sort(), ['drop:B', 'new:A', 'surge:C']);
   console.log('속보 OK');
 }
+// 위험도: AI 동의 비율 → 배지, 고위험은 배당 없음 + 예측 보상 배율
+{
+  const v = (hit) => ({ hit, asked: 3 });
+  assert.equal(G.riskOf([v(1), v(1), v(1), v(0)]), 'stable');
+  assert.equal(G.riskOf([v(1), v(0), v(0), v(0)]), 'high');
+  assert.equal(G.riskOf([v(1), v(1), v(0), v(0)]), 'normal');
+  assert.equal(G.riskOf([]), null);
+  const s = G.newGame(markets), k = s.markets[0].key, b = G.tradables(s, k)[0];
+  const { mockAiAnswers } = await import('../src/mock.js');
+  G.setRisk(s, k, mockAiAnswers(s.markets[0]));
+  assert.ok(['stable', 'normal', 'high'].includes(G.riskAt(s, k, b.id)));
+  s.risk[`${k}|${b.id}`] = 'high';
+  assert.equal(G.quizRiskMul(s, { key: k, id: b.id }), CONFIG.risk.quizMul.high);
+  assert.equal(G.quizRiskMul(s, { key: k, choices: [['nope', 'x']] }), 1);
+  G.buy(s, k, b.id, 2);
+  const rep = G.nextTurn(s);
+  assert.equal(rep.rows[0].div, 0, '고위험은 배당 없음');
+  assert.deepEqual(s.risk, {}, '회차가 바뀌면 위험도 초기화');
+  console.log('위험도 OK');
+}
 // 시즌 끝까지
 while (!st.ending) G.nextTurn(st);
 console.log('엔딩:', st.ending, '· 현금', st.cash);
