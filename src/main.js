@@ -14,7 +14,7 @@ let st = null;
 let screen = 'loading';
 let qty = 1;
 let toast = '';
-let error = '';
+let error = '', slow = false;
 let eventFromNext = false; // '다음 회차' 눌렀는데 아직 긴급 보고가 남아서 띄운 경우
 let showEvent = false; // 긴급 보고 팝업이 떠 있는지
 let clock = { elapsed: 0, eventAt: -1 }; // 거래소에 있던 초, 긴급 보고가 뜰 초
@@ -367,7 +367,7 @@ function viewEnding() {
 // ── 그리기 ──
 function render() {
   const views = { title: viewTitle, story: () => viewStory(), storyEnd: () => viewStory(true), briefing: viewBriefing, market: viewMarket, report: viewReport, reform: viewReform, reveal: viewReveal, ending: viewEnding };
-  if (screen === 'loading') app.innerHTML = `<section class="center"><p>${error ? `⚠️ ${esc(error)}` : '📡 지구 AI 도청 장치 연결 중...'}</p></section><footer>측정 주: 불러오는 중 · 출처: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a></footer>`;
+  if (screen === 'loading') app.innerHTML = `<section class="center"><p>${error ? `⚠️ 데이터를 불러오지 못했어요: ${esc(error)}</p><button class="big" data-act="retry">다시 시도</button><p class="dim">계속 안 되면 잠시 뒤 다시 와 주세요.` : `📡 지구 AI 도청 장치 연결 중...</p>${slow ? '<p class="dim">응답이 늦어지고 있어요. GenRank 서버와 연결 중이니 조금만 기다려 주세요…</p>' : ''}<p>`}</p></section><footer>측정 주: 불러오는 중 · 출처: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a></footer>`;
   app.className = tutorial ? 'tuto' : '';
   if (screen !== 'loading') app.innerHTML = views[screen]() + (tutorial || screen === 'briefing' ? '<button class="skip" data-act="skip">튜토리얼 건너뛰기 ✕</button>' : '')
     + `<button class="mute" data-act="mute" aria-label="효과음 켜기/끄기">${muted ? '🔇' : '🔊'}</button>`;
@@ -465,6 +465,7 @@ app.addEventListener('click', (e) => {
   const act = el.dataset.act, prev = screen;
   if (!['buy', 'sell', 'unlock', 'land', 'endSkip', 'upg'].includes(act)) sfx('click'); // 이 다섯은 아래에서 결과에 맞는 소리
   if (act === 'mute') { const off = toggleMute(); el.textContent = off ? '🔇' : '🔊'; bgm(!off && screen !== 'ending'); return; } // 다시 그리지 않음 (엔딩 연출 보호)
+  if (act === 'retry') return boot();
   bgm(prev !== 'ending'); // 첫 클릭에 음악 시작 (브라우저가 그 전엔 소리를 막음), 엔딩에선 팡파르만
   if (act === 'start') screen = 'story';
   else if (act === 'storyEnd') screen = 'storyEnd';
@@ -522,7 +523,13 @@ app.addEventListener('click', (e) => {
 });
 
 // ── 시작 ──
-render();
-loadMarkets()
-  .then((markets) => { st = G.newGame(markets); screen = 'title'; render(); })
-  .catch((e) => { error = e.message + ' (F12 콘솔 확인)'; render(); });
+// 처음 데이터 불러오기: 실패하면 다시 시도 버튼, 8초 넘게 걸리면 안내 (빈 데이터로 게임을 못 만들어도 같은 화면)
+function boot() {
+  error = ''; slow = false; screen = 'loading'; render();
+  const t = setTimeout(() => { slow = true; if (screen === 'loading' && !error) render(); }, 8000);
+  loadMarkets()
+    .then((markets) => { st = G.newGame(markets); screen = 'title'; })
+    .catch((e) => { console.error(e); error = e.message || '알 수 없는 오류'; })
+    .finally(() => { clearTimeout(t); render(); });
+}
+boot();
