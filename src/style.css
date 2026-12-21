@@ -196,8 +196,10 @@ td .ico { width: 26px; height: 26px; }
 }
 /* 표지: 아래에서 떠오르는 지구 + 날아가는 UFO + 오락실 로고 */
 .cover { position: relative; overflow: hidden; min-height: calc(100vh - 32px);
-  background: linear-gradient(rgba(7, 13, 38, .1), rgba(7, 13, 38, .55)), url('../assets/earth-strip.webp') center bottom / max(100%, 1100px) auto no-repeat; }
-.cover .logo { font-size: 56px; font-weight: bold; margin-bottom: 20px;
+  background: radial-gradient(ellipse at 50% 40%, #1a2a5e, #070d26 70%); }
+.logo .head, .logo-s .head { height: 1.1em; vertical-align: -0.2em; image-rendering: pixelated; }
+.title-art { display: block; width: auto; max-width: min(640px, 100%); max-height: 44vh; margin: 0 auto 18px; border: 3px solid #000; border-radius: 8px; box-shadow: 0 0 24px rgba(107, 227, 90, .35); image-rendering: pixelated; }
+.cover .logo { font-size: 56px; font-weight: bold; margin-bottom: 12px;
   text-shadow: 3px 3px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 0 6px 0 var(--gd), 0 0 24px rgba(107, 227, 90, .6); }
 .cover .intro, .cover .vcenter > p { text-shadow: 2px 2px 0 #000; }
 .cover .intro { max-width: 640px; }
@@ -205,12 +207,12 @@ td .ico { width: 26px; height: 26px; }
 @keyframes pulse { 50% { box-shadow: 0 4px 0 var(--gd), 0 0 28px rgba(107, 227, 90, .8); } }
 .press { color: var(--gold); letter-spacing: 3px; margin: 14px 0 0; animation: blinkq 1s steps(2) infinite; }
 .cover .challenge { background: rgba(14, 24, 56, .9); border-radius: 8px; }
-.ufo { position: absolute; top: 10%; left: -80px; font-size: 48px; animation: ufo 16s linear infinite; filter: drop-shadow(0 0 10px rgba(107, 227, 90, .7)); }
+.ufo { position: absolute; top: 10%; left: -120px; width: 96px; image-rendering: pixelated; animation: ufo 16s linear infinite; filter: drop-shadow(0 0 10px rgba(107, 227, 90, .7)); }
 @keyframes ufo {
   0% { transform: translate(0, 0) rotate(-6deg); } 25% { transform: translate(30vw, 24px) rotate(6deg); }
   50% { transform: translate(55vw, -8px) rotate(-6deg); } 75% { transform: translate(80vw, 18px) rotate(6deg); }
   100% { transform: translate(calc(100vw + 160px), 0) rotate(-6deg); } }
-@media (max-width: 600px) { .cover .logo { font-size: 32px; } .ufo { font-size: 32px; } }
+@media (max-width: 600px) { .cover .logo { font-size: 32px; } .ufo { width: 64px; } }
 @media (prefers-reduced-motion: reduce) { .cover *, .ufo { animation: none !important; } }
 
 /* 정산 속보 (실제 순위 변화) */

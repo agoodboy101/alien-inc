@@ -67,8 +67,9 @@ function challengeBox() {
 }
 
 function viewTitle() {
-  return `<div class="cover"><div class="ufo" aria-hidden="true">🛸</div><section class="center vcenter">
-    <div class="logo">👽 에일리언 주식회사</div>
+  return `<div class="cover"><img class="ufo" src="${IMG.ufo}" alt="" aria-hidden="true"><section class="center vcenter">
+    <div class="logo"><img class="head" src="${IMG['alien-head']}" alt=""> 에일리언 주식회사</div>
+    <img class="title-art" src="${IMG['title-key']}" alt="UFO 위에서 돈가방을 든 외계인이 지구를 내려다보는 장면">
     <p class="intro">지구 AI들의 <b>실제 브랜드 추천 순위(GenRank)</b>로 하는 주식 게임</p>
     <p>무력은 실패했다. 이제 <b>돈으로 정복한다.</b></p>
     <button class="big" data-act="start">시즌 모드 시작</button>
@@ -260,7 +261,7 @@ function viewMarket() {
     : lastTurn ? `<b>마지막 회차!</b> 시즌이 끝나면 남은 주식·현금으로 땅을 자동으로 산다. 목표는 지구 ${CONFIG.seasonGoalLand}%.`
     : `지구인들이 AI에게 ${esc(m.name)} 추천을 묻고 있군.<br>어디 한번 엿들어 볼까?`;
   return `<header>
-      <span class="logo-s">👽 에일리언 주식회사</span>
+      <span class="logo-s"><img class="head" src="${IMG['alien-head']}" alt=""> 에일리언 주식회사</span>
       <span class="pill">${tutorial ? '🎓 연습 회차' : `${ico('hud-calendar')} 시즌 모드 · 챕터 ${st.chapter + 1}`}</span>
       ${tutorial ? '<span class="dim">실전에 반영 안 됨</span>' : `<span class="turn">${pad(pg.now)} / ${pad(pg.total)}회차</span>`}
       ${stat(ico('hud-coin'), '현금', `<b class="g">${won(st.cash)}</b>`)}
