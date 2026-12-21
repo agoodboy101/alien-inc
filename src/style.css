@@ -167,6 +167,10 @@ td .ico { width: 26px; height: 26px; }
 @media (max-width: 900px) {
   footer { position: static; padding-right: 64px; margin-top: 16px; }
   .mute { bottom: 8px; left: auto; right: 8px; }
+  /* 한 줄 배치 순서: 외계인 말풍선 → 거래소 → 도청 → 임무·보유 (.side 를 풀어서 자식끼리 순서 지정) */
+  .side { display: contents; }
+  .cols > main { order: 1; } .cols > aside.panel { order: 2; } .side > .panel:not(.scene) { order: 3; }
+  .cols > * { min-width: 0; }
 }
 /* 모바일(390px 기준) */
 @media (max-width: 600px) {
@@ -181,6 +185,12 @@ td .ico { width: 26px; height: 26px; }
   .mkt th, .mkt td { padding: 6px 4px; }
   .mkt th:nth-child(4), .mkt td:nth-child(4), .mkt td .ico { display: none; } /* 주가 = 점수 × 10 이라 모바일에선 점수만 */
   .mkt td:nth-child(2) { white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
-  .alien { max-width: 120px; }
+  .scene { display: flex; align-items: flex-end; gap: 8px; }
+  .scene .bubble { flex: 1; font-size: 13px; margin: 0 0 8px; }
+  .scene .bubble::after { left: auto; right: -14px; bottom: 12px; border-top-color: transparent; border-left-color: #000; }
+  .alien { width: 96px; flex-shrink: 0; }
+  .stat { flex: 1 1 40%; }
+  .trade button.big { font-size: 18px; padding: 10px 4px; }
+  .next { width: 100%; }
   .logo { font-size: 28px; }
 }
