@@ -132,6 +132,7 @@ function intelPanel() {
     <p>남은 에너지: ${ico('hud-battery').repeat(st.energy) || '없음'}</p>
     <h4>📈 관측 기록 (무료)</h4>${chart(b)}
     <h3>${ico('hud-battery')} 추가 도청</h3>
+    ${u('ai') ? '<h4>🧭 도청 종합 신호</h4><div id="signal" class="dim">신호 분석 중...</div>' : ''}
     <h4>AI별 추천 차이</h4>${u('ai') ? '<div id="aivotes" class="dim">AI 대화 도청 중...</div>' : (st.upg.decoder ? '<div id="aivotes" class="dim" data-one>🔓 해독기 작동 중...</div>' : '') + lock('ai', 'AI별 추천')}
     <h4>지구 신문 해독</h4>${u('cite') ? `<div id="cites" class="dim">해독 중...</div>` : lock('cite', `AI 답변 속 근거 기사 (${esc(m.name)} 전체)`)}
   </aside>`;
@@ -406,6 +407,7 @@ async function fillAiVotes() {
     }
     const m = market(), pw = m.weeks[st.turn - 1]; // 지난 회차, 방법론 메이저 버전이 같을 때만 비교 (규칙 8)
     const prev = pw && G.major(m.versions?.[st.turn - 1]) === G.major(m.versions?.[st.turn]) ? G.aiVotes(qs, id, pw) : [];
+    fillSignal(id, votes, prev);
     const tr = G.aiTrend(prev, votes), nm = (x) => esc(AI_NAME[x] || x.split('/').pop());
     const trend = !prev.length ? '지난 회차 기록이 없어 동향은 다음 회차부터'
       : tr.up.length || tr.down.length ? [tr.up.length && `<b class="g">🔺 ${tr.up.length}곳 더 추천</b> (${tr.up.map(nm).join(', ')})`, tr.down.length && `<b class="r">🔻 ${tr.down.length}곳 덜 추천</b> (${tr.down.map(nm).join(', ')})`].filter(Boolean).join(' · ')
@@ -417,6 +419,21 @@ async function fillAiVotes() {
       + votes.map((v) => `<div class="bar"><span>${esc(AI_NAME[v.model] || v.model.split('/').pop())}</span><i style="width:${(v.hit / v.asked) * 100}%"></i><em>${v.avgRank ? `${v.avgRank.toFixed(1)}위` : '✕'}</em></div>`).join('')
       + `<p class="dim">막대 = 질문 ${qs.length}개 중 추천한 비율 · 숫자 = 추천할 때 평균 순위<br>도청한 질문: "${esc(qs[0]?.text ?? '')}"${qs.length > 1 ? ` 외 ${qs.length - 1}개` : ''} · ${esc(wk)} 기준</p>`;
   } catch (e) { const box = document.getElementById('aivotes'); if (box) box.textContent = '도청 실패: ' + e.message; }
+}
+
+// 도청 종합 신호: 순위 추세 + AI 동의 수 + (신문 해독을 열었으면) 출처 성격. 근거 숫자를 같이 보여준다
+const SIGNAL = { strong: ['g', '📶 상승 신호 강함'], weak: ['', '📉 상승 신호 약함'], mixed: ['r', '🔀 신호 엇갈림'] };
+async function fillSignal(id, votes, prev) {
+  const m = market(), b = G.findBrand(st, st.current, id), wk = week();
+  const articles = st.unlocked[`${st.current}:cite`] ? G.brandNews(await loadNews(m, wk).catch(() => []), id).articles : null;
+  const box = document.getElementById('signal');
+  if (!box || st.selected !== id) return;
+  const s = G.signal({ trend: G.rankTrend(b, st.turn), agree: G.aiAgree(votes), agreePrev: prev.length ? G.aiAgree(prev) : null, articles });
+  const [cls, label] = SIGNAL[s.level];
+  box.className = '';
+  box.innerHTML = `<p><b class="${cls}">${label}</b></p>`
+    + s.parts.map((p) => `<p>${p.v > 0 ? '🟢' : p.v < 0 ? '🔴' : '⚪'} ${esc(p.text)}</p>`).join('')
+    + '<p class="dim">💡 실제 데이터로 만든 힌트일 뿐, 다음 회차를 보장하지 않는다</p>';
 }
 
 const CITE_TYPE = { portal: '📝 블로그·포털', social: '🎬 SNS·영상', community: '💬 커뮤니티', directory: '📇 디렉터리', shopping: '🛒 쇼핑', media: '📰 언론', reference: '📚 백과', public: '🏛️ 공공', other: '🌐 기타' };

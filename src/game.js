@@ -250,6 +250,28 @@ export function aiTrend(prev, now) {
 // 의견 일치: 전체 추천률이 높으면 다음 회차 점수가 덜 출렁였다 (카페 변동폭 5.7 vs 7.4)
 export const aiCalm = (votes) => votes.reduce((s, v) => s + v.hit, 0) / votes.reduce((s, v) => s + v.asked, 0) >= CONFIG.aiCalmRate;
 
+// ── 도청 종합 신호: 실제 데이터 3가지를 +1/0/-1 로 바꿔 합친다 (점수는 안 건드림, 힌트일 뿐) ──
+// 순위 추세: 지금 회차 포함 최근 3회차 (같은 챕터 = 같은 방법론). 순위 밖(null)은 뺀다. 양수 = 순위가 올랐다
+export function rankTrend(b, t) {
+  const r = [t - 2, t - 1, t].filter((i) => i >= 0).map((i) => b.ranks?.[i]).filter((x) => x != null);
+  return r.length >= 2 ? { from: r[0], to: r.at(-1), up: r[0] - r.at(-1) } : null;
+}
+export const aiAgree = (votes) => ({ yes: votes.filter((v) => v.hit).length, of: votes.length });
+// trend = rankTrend 결과, agree/agreePrev = aiAgree 결과(지난 회차 없으면 null), articles = brandNews().articles (안 열었으면 null)
+export function signal({ trend, agree, agreePrev, articles }) {
+  const S = CONFIG.signal, sign = (d, k) => (d >= k ? 1 : d <= -k ? -1 : 0);
+  const parts = [];
+  parts.push({ k: 'rank', v: trend ? sign(trend.up, S.rankMove) : 0, text: trend ? `순위 ${trend.from}위 → ${trend.to}위 (최근 3회차)` : '순위 기록 부족' });
+  parts.push({ k: 'ai', v: agreePrev ? sign(agree.yes - agreePrev.yes, S.agreeMove) : 0,
+    text: `AI ${agree.of}곳 중 ${agree.yes}곳 추천${agreePrev ? ` (지난 회차 ${agreePrev.yes}곳)` : ' (지난 회차 기록 없음)'}` });
+  if (articles?.length) {
+    const good = articles.filter((a) => S.credibleTypes.includes(a.type)).length, r = good / articles.length;
+    parts.push({ k: 'src', v: r >= S.credibleHi ? 1 : r <= S.credibleLo ? -1 : 0, text: `인용 기사 ${articles.length}개 중 언론·백과·공공 ${good}개 (${Math.round(r * 100)}%)` });
+  } else parts.push({ k: 'src', v: 0, text: articles ? '인용 기사 없음' : '출처는 지구 신문 해독을 열면 반영' });
+  const sum = parts.reduce((a, p) => a + p.v, 0), mixed = parts.some((p) => p.v > 0) && parts.some((p) => p.v < 0);
+  return { parts, sum, level: mixed ? 'mixed' : sum >= S.strong ? 'strong' : 'weak' };
+}
+
 // ── 지구 신문 해독: 이 브랜드를 추천한 AI 답변들과, 그 답변들이 인용한 기사 (같은 기사는 몇 개 AI가 인용했는지로 묶음) ──
 export function brandNews(answers, brandId) {
   const hit = answers.filter((a) => a.entities.some((e) => e.id === brandId));

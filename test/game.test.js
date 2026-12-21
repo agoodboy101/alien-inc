@@ -215,6 +215,21 @@ console.log('A 정산 예시:', `${row.name} ${row.r0}위→${row.r1}위, 점수
   assert.equal(G.judgeChallenge(raw, { market: 'x', id: 'b', week: 'W1' }), null); // 없는 시장
   console.log('챌린지 OK');
 }
+// 도청 종합 신호: 근거 숫자가 판정과 맞는지
+{
+  const b = { ranks: [5, null, 4, 2] };
+  assert.deepEqual(G.rankTrend(b, 3), { from: 4, to: 2, up: 2 }); // 최근 3회차만, 순위 밖은 뺌
+  assert.equal(G.rankTrend({ ranks: [3] }, 0), null);
+  const art = (type) => ({ type });
+  const s1 = G.signal({ trend: { from: 4, to: 2, up: 2 }, agree: { yes: 5, of: 6 }, agreePrev: { yes: 3, of: 6 }, articles: [art('media'), art('portal')] });
+  assert.equal(s1.level, 'strong');
+  const s2 = G.signal({ trend: { from: 2, to: 4, up: -2 }, agree: { yes: 5, of: 6 }, agreePrev: { yes: 3, of: 6 }, articles: null });
+  assert.equal(s2.level, 'mixed');
+  const s3 = G.signal({ trend: null, agree: { yes: 2, of: 6 }, agreePrev: null, articles: null });
+  assert.equal(s3.level, 'weak');
+  assert.equal(s3.parts[1].text, 'AI 6곳 중 2곳 추천 (지난 회차 기록 없음)');
+  console.log('종합 신호 OK');
+}
 // 시즌 끝까지
 while (!st.ending) G.nextTurn(st);
 console.log('엔딩:', st.ending, '· 현금', st.cash);
