@@ -249,3 +249,6 @@ td .ico { width: 26px; height: 26px; }
 .end-cat { position: absolute; right: 10px; bottom: 0; font-size: 72px; text-align: center; animation: cheer .7s ease-in-out infinite alternate; }
 @keyframes bob { to { transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) { .end-scene *, .end-rival, .end-cat { animation: none !important; } }
+
+/* 스냅샷 모드 배지 (API 대신 저장해 둔 실제 응답 사용 중) */
+.snap-badge { position: fixed; left: 64px; bottom: 44px; /* 소리 버튼(왼쪽 아래) 옆 */ z-index: 50; background: #ffd84d; color: #1a1a1a; border: 2px solid #000; padding: 3px 8px; font-size: 12px; }

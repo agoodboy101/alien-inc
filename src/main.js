@@ -1,6 +1,6 @@
 // 화면 (HTML 문자열로 그리고, 클릭은 data-act 로 처리)
 import { CONFIG } from './config.js';
-import { loadMarkets, loadNews, loadAiAnswers, IS_MOCK } from './data.js';
+import { loadMarkets, loadNews, loadAiAnswers, IS_MOCK, snapshot } from './data.js';
 import * as G from './game.js';
 import { sfx, bgm, muted, toggleMute } from './sfx.js';
 import storyImg from '../assets/story-intro.webp';
@@ -394,7 +394,8 @@ function render() {
   if (screen === 'loading') app.innerHTML = `<section class="center"><p>${error ? `⚠️ 데이터를 불러오지 못했어요: ${esc(error)}</p><button class="big" data-act="retry">다시 시도</button><p class="dim">계속 안 되면 잠시 뒤 다시 와 주세요.` : `📡 지구 AI 도청 장치 연결 중...</p>${slow ? '<p class="dim">응답이 늦어지고 있어요. GenRank 서버와 연결 중이니 조금만 기다려 주세요…</p>' : ''}<p>`}</p></section><footer>측정 주: 불러오는 중 · 출처: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a></footer>`;
   app.className = tutorial ? 'tuto' : '';
   if (screen !== 'loading') app.innerHTML = views[screen]() + (tutorial || screen === 'briefing' ? '<button class="skip" data-act="skip">튜토리얼 건너뛰기 ✕</button>' : '')
-    + `<button class="mute" data-act="mute" aria-label="효과음 켜기/끄기">${muted ? '🔇' : '🔊'}</button>`;
+    + `<button class="mute" data-act="mute" aria-label="효과음 켜기/끄기">${muted ? '🔇' : '🔊'}</button>`
+    + (snapshot ? `<div class="snap-badge" title="GenRank API 에 닿지 않아 저장해 둔 실제 응답으로 진행 중">📦 스냅샷 모드 · 측정 주 ${esc(snapshot.week)}</div>` : '');
   if (screen === 'market') fillRisk();
   if (screen === 'market' && st.selected && st.unlocked[`${st.current}:cite`]) fillNews();
   if (screen === 'market' && st.selected && (st.unlocked[`${st.selected}:ai`] || st.upg.decoder)) fillAiVotes();

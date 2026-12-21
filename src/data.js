@@ -5,12 +5,29 @@ import { mockMarket, mockNews, mockAiAnswers } from './mock.js';
 
 export const IS_MOCK = import.meta.env?.VITE_MOCK === '1';
 
+// 스냅샷 모드: API 가 에러·호출 한도 초과(429)면 public/snapshot/ 의 저장본(실제 응답 원문, npm run snapshot)으로 자동 전환
+// snapshot = 전환됐으면 { week: 스냅샷의 최신 측정 주 }, 아니면 null (화면 배지용)
+export let snapshot = null;
+let snapIndex = null;
+async function fromSnapshot(qs) {
+  snapIndex ||= fetch('/snapshot/index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const ix = await snapIndex, f = ix?.files?.[qs.toString()];
+  if (!f) return null;
+  const r = await fetch(`/snapshot/${f}.json`).catch(() => null);
+  if (!r?.ok) return null;
+  snapshot = { week: ix.latestWeek };
+  console.warn('[GenRank] 스냅샷 사용:', qs.get('path'));
+  return r.json();
+}
+
 async function call(path, params = {}) {
   const qs = new URLSearchParams({ path, language: 'ko', ...params });
-  const res = await fetch(`/api/genrank?${qs}`);
+  const res = await fetch(`/api/genrank?${qs}`).catch((e) => ({ ok: false, status: 0, headers: new Headers(), json: async () => ({ error: e.message }) }));
   const body = await res.json().catch(() => ({}));
   const left = res.headers.get('x-quota-remaining');
   if (!res.ok) {
+    const snap = await fromSnapshot(qs);
+    if (snap) return snap;
     const wait = res.headers.get('retry-after');
     throw new Error((body.error || `API 요청 실패 (${res.status})`) + (wait ? ` · ${wait}초 후 다시 시도` : ''));
   }
