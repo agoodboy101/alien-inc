@@ -47,7 +47,7 @@ export function normalizeHistory(raw) {
   const weeks = (raw.weeks || []).map((w) => w.week_start).sort();
   const ver = Object.fromEntries((raw.weeks || []).map((w) => [w.week_start, w.methodology_version]));
   const idx = Object.fromEntries(weeks.map((w, i) => [w, i]));
-  const brands = (raw.entities || []).map((e) => ({ id: e.id, name: e.name, scores: weeks.map(() => null), ranks: weeks.map(() => null) }));
+  const brands = (raw.entities || []).map((e) => ({ id: e.id, slug: e.slug, name: e.name, scores: weeks.map(() => null), ranks: weeks.map(() => null) }));
   const byId = Object.fromEntries(brands.map((b) => [b.id, b]));
   for (const p of raw.points || []) {
     const b = byId[p.entity_id], i = idx[p.week_start];
@@ -55,6 +55,10 @@ export function normalizeHistory(raw) {
   }
   return { weeks, versions: weeks.map((w) => ver[w] ?? null), brands };
 }
+
+// GenRank.com 페이지 주소: c=카테고리 key, e=브랜드 slug, q=질문 slug (API 응답의 인용 링크에서 확인한 규칙, 2026-12-22)
+// 페이지는 항상 최신 데이터라 시즌 진행 중 화면에는 달지 않는다 (규칙 7). 측정 주 지정 주소는 확인 안 됨
+export const genrankUrl = (kind, id) => (id ? `https://www.genrank.com/ko-kr/${kind}/${encodeURIComponent(id)}` : null);
 
 // 질문 주간 기록 → [{week, entity, model, mentioned, rank}]
 // 실제 모양: { question:{slug}, entities:[{id,name}], points:[{week_start, entity_id, model_id, mentioned, rank}] } (질문별 상위 10개 브랜드)

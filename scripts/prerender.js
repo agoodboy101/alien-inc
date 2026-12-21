@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { CONFIG } from '../src/config.js';
-import { normalizeHistory, normalizeResults } from '../src/data.js';
+import { normalizeHistory, normalizeResults, genrankUrl } from '../src/data.js';
 
 const SITE = 'https://alien-inc-game.vercel.app', DIST = 'dist', SNAP = 'public/snapshot';
 const ix = JSON.parse(fs.readFileSync(`${SNAP}/index.json`, 'utf8'));
@@ -14,6 +14,7 @@ const raw = (p, params = {}) => {
 };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const major = (v) => String(v ?? '').split('.')[0];
+const gr = (kind, id, text = 'GenRank↗') => { const u = genrankUrl(kind, id); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${text}</a>` : ''; }; // 해당 GenRank.com 페이지
 const aiName = (m) => CONFIG.aiNames[m] || m.split('/').pop();
 const shell = fs.readFileSync(`${DIST}/index.html`, 'utf8');
 const styles = shell.match(/<link rel="stylesheet"[^>]*>/g).join('\n  '); // 빌드된 CSS (해시 파일명) 그대로
@@ -87,12 +88,12 @@ for (const m of markets) {
     desc: `${m.week} 기준 지구 AI들이 ${m.label} 질문에 가장 많이 추천한 브랜드: ${top3(m)}. GenRank AI 추천 점수로 하는 주식 게임.`,
     week: m.week,
     body: `<h1>${esc(m.label)} — AI 추천 순위</h1>
-  <p>${esc(m.week)} 측정 · 방법론 v${esc(m.h.versions[m.n])} · 게임 속 주가 = AI 추천 점수 × ${CONFIG.priceScale}</p>
+  <p>${esc(m.week)} 측정 · 방법론 v${esc(m.h.versions[m.n])} · 게임 속 주가 = AI 추천 점수 × ${CONFIG.priceScale} · ${gr('c', m.key, 'GenRank.com 에서 보기↗')}</p>
   <table><tr><th>순위</th><th>브랜드</th><th>AI 추천 점수</th><th>지난 회차 대비</th></tr>
-  ${m.brands.map((b) => `<tr><td>${b.ranks[m.n]}</td><td><a href="${b.url}">${esc(b.name)}</a></td><td>${b.scores[m.n]}</td><td>${delta(m, b)}</td></tr>`).join('\n  ')}
+  ${m.brands.map((b) => `<tr><td>${b.ranks[m.n]}</td><td><a href="${b.url}">${esc(b.name)}</a> <small>${gr('e', b.slug)}</small></td><td>${b.scores[m.n]}</td><td>${delta(m, b)}</td></tr>`).join('\n  ')}
   </table>
   <h2>이번 주 AI에게 물어본 질문</h2>
-  <ul>${m.qs.map((q) => `<li><a href="${q.url}">${esc(q.text)}</a> (AI 답변 ${q.answers.length}개)</li>`).join('')}</ul>`,
+  <ul>${m.qs.map((q) => `<li><a href="${q.url}">${esc(q.text)}</a> (AI 답변 ${q.answers.length}개) <small>${gr('q', q.slug)}</small></li>`).join('')}</ul>`,
   });
 
   for (const b of m.brands) {
@@ -102,13 +103,13 @@ for (const m of markets) {
       desc: `${m.week} 기준 ${b.name}: ${m.label} 시장 AI 추천 ${b.ranks[m.n]}위, 점수 ${b.scores[m.n]}. 회차별 기록과 AI별 추천 여부 (GenRank 데이터).`,
       week: m.week,
       body: `<h1>${esc(b.name)}</h1>
-  <p><a href="${m.url}">${esc(m.label)}</a> 시장 · ${esc(m.week)} 측정 AI 추천 <b>${b.ranks[m.n]}위</b> · 점수 <b>${b.scores[m.n]}</b> (게임 주가 ${Math.round(b.scores[m.n] * CONFIG.priceScale)})</p>
+  <p><a href="${m.url}">${esc(m.label)}</a> 시장 · ${esc(m.week)} 측정 AI 추천 <b>${b.ranks[m.n]}위</b> · 점수 <b>${b.scores[m.n]}</b> (게임 주가 ${Math.round(b.scores[m.n] * CONFIG.priceScale)}) · ${gr('e', b.slug, 'GenRank.com 에서 보기↗')}</p>
   <h2>회차별 기록 (방법론 v${esc(major(m.h.versions[m.n]))}.x 회차만)</h2>
   <table><tr><th>측정 주</th><th>방법론</th><th>순위</th><th>AI 추천 점수</th></tr>
   ${m.block.map((i) => `<tr><td>${m.h.weeks[i]}</td><td>v${esc(m.h.versions[i])}</td><td>${b.ranks[i] ?? '-'}</td><td>${b.scores[i] ?? '-'}</td></tr>`).join('\n  ')}
   </table>
   <h2>${esc(m.week)} AI 답변에서 추천한 AI</h2>
-  <ul>${seen.map(({ q, hits }) => `<li><a href="${q.url}">${esc(q.text)}</a>: ${hits.length ? hits.map(([mo, r]) => `${esc(aiName(mo))} ${r}위`).join(', ') : '추천한 AI 없음'} (답변 ${q.answers.length}개 중 ${hits.length}개)</li>`).join('')}</ul>`,
+  <ul>${seen.map(({ q, hits }) => `<li><a href="${q.url}">${esc(q.text)}</a> <small>${gr('q', q.slug)}</small>: ${hits.length ? hits.map(([mo, r]) => `${esc(aiName(mo))} ${r}위`).join(', ') : '추천한 AI 없음'} (답변 ${q.answers.length}개 중 ${hits.length}개)</li>`).join('')}</ul>`,
     });
   }
 
@@ -118,7 +119,7 @@ for (const m of markets) {
       desc: `${m.week}에 AI ${q.answers.length}곳에 "${q.text}"라고 물었을 때 추천한 브랜드와 인용한 출처 (GenRank 데이터).`,
       week: m.week,
       body: `<h1>"${esc(q.text)}"</h1>
-  <p><a href="${m.url}">${esc(m.label)}</a> 시장 · ${esc(m.week)} 측정 · AI 답변 ${q.answers.length}개</p>
+  <p><a href="${m.url}">${esc(m.label)}</a> 시장 · ${esc(m.week)} 측정 · AI 답변 ${q.answers.length}개 · ${gr('q', q.slug, 'GenRank.com 에서 보기↗')}</p>
   ${q.answers.map((a) => `<h2>${esc(aiName(a.model))}</h2>
   <p>추천 순서: ${[...a.entities].sort((x, y) => x.rank - y.rank).map((e) => esc(e.name)).join(' → ') || '추천 브랜드 없음'}</p>
   ${a.citations.length ? `<p class="dim">인용 출처: ${a.citations.slice(0, 5).map((c) => `<a href="${esc(c.url)}" target="_blank" rel="noopener nofollow">${esc(c.domain)}</a>`).join(', ')}</p>` : ''}`).join('\n  ')}`,
@@ -132,7 +133,7 @@ const desc = '지구 AI들의 실제 브랜드 추천 순위(GenRank)로 하는 
 const intro = `<main class="seo">
   <h1>👽 에일리언 주식회사</h1>
   <p>${desc}</p>
-  ${markets.map((m) => `<h2><a href="${m.url}">${esc(m.label)} AI 추천 순위</a></h2><p>${esc(m.week)} 측정: ${esc(top3(m))}</p>`).join('\n  ')}
+  ${markets.map((m) => `<h2><a href="${m.url}">${esc(m.label)} AI 추천 순위</a></h2><p>${esc(m.week)} 측정: ${esc(top3(m))} ${gr('c', m.key)}</p>`).join('\n  ')}
   <p class="dim">${NOTE}</p>
 </main>
 ${foot(week)}`;

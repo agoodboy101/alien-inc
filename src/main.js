@@ -1,6 +1,6 @@
 // 화면 (HTML 문자열로 그리고, 클릭은 data-act 로 처리)
 import { CONFIG } from './config.js';
-import { loadMarkets, loadNews, loadAiAnswers, IS_MOCK, snapshot } from './data.js';
+import { loadMarkets, loadNews, loadAiAnswers, IS_MOCK, snapshot, genrankUrl } from './data.js';
 import * as G from './game.js';
 import { sfx, bgm, muted, toggleMute } from './sfx.js';
 import storyImg from '../assets/story-intro.webp';
@@ -66,11 +66,13 @@ function challengeBox() {
     <button data-act="chPick">찍기</button></div>`;
 }
 
+// GenRank 페이지 링크 (최신 데이터 화면에만, mock 은 주소가 없으니 생략)
+const gr = (kind, id, text = 'GenRank↗') => { const u = !IS_MOCK && genrankUrl(kind, id); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${text}</a>` : ''; };
 // 이번 주 발견: 최신 회차 실제 데이터로 만든 사실 + 근거 숫자 (game.js weeklyFinds)
 function findsBox() {
   const f = G.weeklyFinds(st.raw);
   if (!f.length) return '';
-  return `<div class="challenge"><h3>${ico('hud-headset')} 이번 주 발견 (${esc(G.challengeWeek(st.raw))} 측정)</h3>${f.map((x) => `<p>${esc(x.text)}<br><span class="dim">근거: ${esc(x.why)}</span></p>`).join('')}<p class="dim">GenRank AI 추천 점수 기준이며 품질·판매 순위가 아닙니다.</p></div>`;
+  return `<div class="challenge"><h3>${ico('hud-headset')} 이번 주 발견 (${esc(G.challengeWeek(st.raw))} 측정)</h3>${f.map((x) => `<p>${esc(x.text)}<br><span class="dim">근거: ${esc(x.why)} ${gr('e', x.slug)}</span></p>`).join('')}<p class="dim">GenRank AI 추천 점수 기준이며 품질·판매 순위가 아닙니다.</p></div>`;
 }
 // 달력 알림(.ics): 찍은 회차 + 8일 (다음 회차는 7일 뒤, 데이터는 보통 그다음 날 나옴)
 function challengeIcs(c) {
