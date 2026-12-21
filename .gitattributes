@@ -1,0 +1,2 @@
+# 스냅샷은 API 응답 원문 그대로: 줄바꿈 변환 금지
+public/snapshot/** -text
