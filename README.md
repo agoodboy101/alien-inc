@@ -1,6 +1,6 @@
 # 에일리언 주식회사 (Alien Inc.)
 
-### [▶ 플레이하기](https://배포-주소를-여기에) <!-- TODO: 배포 주소로 바꾸기 -->
+### [▶ 플레이하기](https://alien-inc-game.vercel.app)
 
 ![게임 화면](docs/screenshot.png) <!-- TODO: 스크린샷을 docs/screenshot.png 로 저장 (권장: 거래소 화면, 가로 1280px 정도) -->
 
