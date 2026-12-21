@@ -18,6 +18,7 @@ export const CONFIG = {
   priceScale: 10,          // 게임 주가 = GenRank 점수 × priceScale
   eventWindow: [5, 20],    // 긴급 보고가 뜨는 때: 거래소에 들어온 뒤 몇 초~몇 초 사이 랜덤 (제한 시간은 없음)
   aiQuestions: 3,          // AI별 추천 도청에 쓰는 질문 수 (시장마다 처음 열 때 이 수 + 1번 API 호출)
+  boomPnl: 500, // 정산 주식 손익이 +이 이상이면 폭등 연출(흔들림+환호), -이 이하면 폭락 연출(좌절)
   aiCalmRate: 0.6, // AI 전체 추천률이 이 이상이면 "잔잔한 편" 표시
   energyPerTurn: 3,        // 턴마다 쓸 수 있는 도청 에너지 (차트는 무료, 추가 정보에만 씀)
   landBaseCost: 300,       // 지구 1% 가격 (밸런스 시뮬, 카페·AI 시장 기준: 안 하면 ~40% 실패, 1위만 사도 ~66%, 완벽하면 100%)

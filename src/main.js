@@ -288,22 +288,24 @@ function viewMarket() {
 }
 
 function viewReport() {
-  const r = st.lastReport;
-  return `<section class="center">
+  const r = st.lastReport, cnt = (v) => `data-to="${v}" data-won`; // 숫자 카운트업 대상
+  const mood = r.total >= CONFIG.boomPnl ? 'boom' : r.total <= -CONFIG.boomPnl ? 'crash' : '';
+  return `<section class="center report ${mood}">
     <h2>📊 ${tutorial ? '연습' : `${r.no}회차`} 정산 (${esc(r.week)})</h2>
     ${r.rows.length ? `<table>${r.rows.map((x) => `<tr><td><b>${esc(x.name)}</b> ${rk(x.r0)}→${rk(x.r1)},
       점수 ${x.s0}→${x.s1 ?? '집계 밖'}${x.s1 != null ? ` (${signed(x.s1 - x.s0)})` : ''} → 주가 ${signed(x.p1 - x.p0)}
       × ${x.qty > 0 ? x.qty : `공매도 ${-x.qty}`}주</td><td class="${x.pnl >= 0 ? 'g' : 'r'}">${won(x.pnl)}</td></tr>`).join('')}</table>` : '<p class="dim">보유 종목이 없었다.</p>'}
-    <p>주식 손익 <b class="${r.total >= 0 ? 'g' : 'r'}">${won(r.total)}</b></p>
+    ${mood ? `<div class="react"><img src="${IMG.alien}" alt=""><span>${mood === 'boom' ? '꺄오! 지구 AI가 내 편이다!!' : '으아… 우주선 할부금이…'}</span></div>` : ''}
+    <p>주식 손익 <b class="${r.total >= 0 ? 'g' : 'r'}" ${cnt(r.total)}>${won(r.total)}</b></p>
     ${r.quiz.length ? `<h3>🔮 예측 결과</h3><table>${r.quiz.map((x) => {
       const name = (v) => x.choices.find(([c]) => c === v)?.[1] ?? '-';
       return `<tr><td>${esc(x.text)}</td><td>내 답: ${esc(name(x.pick))}</td><td>정답: ${esc(x.ans == null ? '없음' : name(x.ans))}</td>
         <td class="${x.ok ? 'g' : 'r'}">${x.ok ? '⭕' : x.pick == null ? '미응답' : '❌'}</td></tr>`;
     }).join('')}</table>` : ''}
-    ${r.quizCash ? `<p>🔮 예측 보상 <b class="g">+${won(r.quizCash)}</b></p>` : ''}
+    ${r.quizCash ? `<p>🔮 예측 보상 +<b class="g" ${cnt(r.quizCash)}>${won(r.quizCash)}</b></p>` : ''}
     ${r.rows.filter((x) => x.div).map((x) => `<p>💰 배당: ${esc(x.name)} ${x.r1}위 × ${x.qty}주 <b class="g">+${won(x.div)}</b></p>`).join('')}
-    ${r.rent ? `<p>🏠 땅 임대료: 지구 ${st.land}% <b class="g">+${won(r.rent)}</b></p>` : ''}
-    <div class="bubble">🫡 ${r.missionOk ? `임무 성공! 보너스 ${won(r.missionCash)} 지급.` : '임무 실패. 본부가 실망하고 있다…'}</div>
+    ${r.rent ? `<p>🏠 땅 임대료: 지구 ${st.land}% +<b class="g" ${cnt(r.rent)}>${won(r.rent)}</b></p>` : ''}
+    <div class="bubble">🫡 ${r.missionOk ? `임무 성공! 보너스 <b ${cnt(r.missionCash)}>${won(r.missionCash)}</b> 지급.` : '임무 실패. 본부가 실망하고 있다…'}</div>
     ${tutorial ? `<div class="bubble">🫡 연습 끝! 이렇게 AI 순위가 바뀌면 주가가 따라 움직인다.<br>이제 진짜다. 연습에서 쓴 돈은 잊어라. 자금 ${won(CONFIG.startCash)}으로 새로 시작한다.</div>
     <button class="big" data-act="skip">실전 시작 ≫</button>`
     : `<button class="big" data-act="${st.ending ? 'toEnding' : 'toMarket'}">${st.ending ? '결과 보기' : '다음 회차 시작'}</button>`}
@@ -347,16 +349,17 @@ function render() {
     + `<button class="mute" data-act="mute" aria-label="효과음 켜기/끄기">${muted ? '🔇' : '🔊'}</button>`;
   if (screen === 'market' && st.selected && st.unlocked[`${st.current}:cite`]) fillNews();
   if (screen === 'market' && st.selected && st.unlocked[`${st.selected}:ai`]) fillAiVotes();
-  if (screen === 'ending') countUp();
+  if (screen === 'ending' && document.querySelector('.contract')) countUp();
 }
 
-// 계약서 숫자: 0% → 실제 매입률까지 1.4초 동안 올라감
-function countUp() {
-  const el = document.querySelector('.count');
-  if (!el) return;
-  const to = Number(el.dataset.to), t0 = performance.now();
-  const step = (t) => { const k = Math.min(1, (t - t0) / 1400); el.textContent = Math.round(to * k * (2 - k)) + '%'; if (k < 1 && el.isConnected) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
+// 숫자 카운트업: data-to 가 붙은 숫자를 0 → 실제 값까지 (엔딩 계약서 %, 정산 금액 data-won). 끝값은 처음부터 HTML 에 있어 실패해도 맞는 숫자
+function countUp(ms = 1400) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (const el of document.querySelectorAll('[data-to]')) {
+    const to = Number(el.dataset.to), fmt = el.hasAttribute('data-won') ? won : (v) => v + '%', t0 = performance.now();
+    const step = (t) => { const k = Math.min(1, (t - t0) / ms); el.textContent = fmt(Math.round(to * k * (2 - k))); if (k < 1 && el.isConnected) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
 }
 
 // AI 이름은 텍스트만 (로고 X). 모르는 AI 는 id 끝부분
@@ -472,8 +475,14 @@ app.addEventListener('click', (e) => {
   }
   else if (act === 'restart') { st = G.newGame(st.raw); screen = 'title'; }
   if (st?.ending === 'conquer' && screen === 'market') screen = 'ending';
-  if (screen === 'ending' && prev !== 'ending') { bgm(false); sfx(st.ending === 'conquer' ? 'fanfare' : 'down'); }
+  if (screen === 'ending' && prev !== 'ending') { bgm(false); sfx(st.ending === 'conquer' ? 'fanfare' : st.ending === 'bankrupt' ? 'bankrupt' : 'down'); }
   render();
+  if (screen === 'report' && prev !== 'report') { // 정산: 카운트업 + 소리 (금전등록기 → 폭등/폭락 → 임무 결과)
+    const r = st.lastReport;
+    countUp(900); sfx('settle');
+    if (Math.abs(r.total) >= CONFIG.boomPnl) setTimeout(() => sfx(r.total > 0 ? 'up' : 'down'), 500);
+    setTimeout(() => sfx(r.missionOk ? 'mission' : 'fail'), 1100);
+  }
 });
 
 // ── 시작 ──

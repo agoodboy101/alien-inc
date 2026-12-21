@@ -142,4 +142,15 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .stat i .ico { width: 40px; height: 40px; }
 .panel > h3:first-child .ico, .tab .ico { width: 32px; height: 32px; }
 td .ico { width: 26px; height: 26px; }
-.mute { position: fixed; bottom: 8px; left: 12px; z-index: 10; background: #444; font-size: 14px; }
+.mute { position: fixed; bottom: 40px; left: 12px; /* 하단 출처 줄을 가리지 않게 그 위에 */ z-index: 10; background: #444; font-size: 14px; }
+/* 정산 폭등/폭락 연출 */
+.report.boom { animation: shake .45s .15s; }
+.react { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 0; }
+.react img { width: 72px; image-rendering: pixelated; }
+.boom .react img { animation: cheer .45s ease-in-out 6 alternate; }
+.boom .react span { color: var(--g); font-weight: bold; }
+.crash .react img { animation: slump 1s both; filter: grayscale(.7); }
+.crash .react span { color: var(--r); }
+@keyframes cheer { to { transform: translateY(-14px) rotate(-8deg) scale(1.1); } }
+@keyframes slump { to { transform: translateY(8px) rotate(14deg) scale(.9); } }
+@media (prefers-reduced-motion: reduce) { .report, .report * { animation: none !important; } }
