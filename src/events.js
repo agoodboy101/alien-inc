@@ -138,8 +138,8 @@ export const CARDS = [
   // 퀴즈 카드: 선택지는 game.js giftQuiz 가 이번 회차 실제 점수로 만든다 (정답 = 그 시장 점수 1위)
   { id: 'gift', icon: '💝', title: '사령관의 극비 임무', quiz: true,
     text: (market) => `사령관이 조용히 불렀다. "여자친구 선물을 사야 한다. ${market} 중에 지구 AI가 지금 제일 추천하는 데가 어디냐? 틀리면… 알지?"`,
-    win: (st) => { st.cash += E.giftWin; return `💝 정답! 여자친구가 감동했다. 사령관이 몰래 보너스 +${w(E.giftWin)}`; },
-    lose: (st, answer) => { mul(st.mods, 'missionMul', 0.5); return `💔 땡! 지구 AI가 제일 추천한 곳은 ${answer}였다. 사령관 기분 최악: 이번 회차 임무 보상 절반`; } },
+    win: (st) => { st.cash += E.giftWin; return `정답! 여자친구가 감동했다. 사령관이 몰래 보너스 +${w(E.giftWin)}`; },
+    lose: (st, answer) => { mul(st.mods, 'missionMul', 0.5); return `땡! 지구 AI가 제일 추천한 곳은 ${answer}였다. 사령관 기분 최악: 이번 회차 임무 보상 절반`; } },
   { id: 'meteor', icon: '☄️', title: '운석 보험 판매원',
     text: '"사장님, 운석 떨어지면 땅 날아가요. 우주에서 오셨으니 잘 아시잖아요?" …어떻게 알았지?',
     options: [

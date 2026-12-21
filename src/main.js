@@ -45,9 +45,9 @@ const loadDex = () => { try { const a = JSON.parse(localStorage.getItem(DEX_KEY)
 const saveDex = (id) => { try { const a = loadDex(); if (!a.includes(id)) localStorage.setItem(DEX_KEY, JSON.stringify([...a, id])); } catch { /* 저장 못 해도 진행 */ } };
 function dexBox() {
   const seen = loadDex(), ids = Object.keys(ENDINGS), n = ids.filter((k) => seen.includes(k)).length;
-  return `<details class="dex"><summary>📖 엔딩 도감 <b class="g">${n}/${ids.length}</b> 발견</summary><div class="dex-grid">${ids.map((k) => seen.includes(k)
+  return `<details class="dex"><summary>엔딩 도감 <b class="g">${n}/${ids.length}</b> 발견</summary><div class="dex-grid">${ids.map((k) => seen.includes(k)
     ? `<div class="dex-item"><b>${esc(ENDINGS[k].title)}</b><small>"${esc(ENDINGS[k].text)}"</small></div>`
-    : `<div class="dex-item locked"><img class="sil" src="${IMG.alien}" alt=""><b>❓ ???</b><small>${esc(ENDINGS[k].hint)}</small></div>`).join('')}</div></details>`;
+    : `<div class="dex-item locked"><img class="sil" src="${IMG.alien}" alt=""><b>???</b><small>${esc(ENDINGS[k].hint)}</small></div>`).join('')}</div></details>`;
 }
 const saveCh = (c) => { try { if (c) localStorage.setItem(CH_KEY, JSON.stringify(c)); else localStorage.removeItem(CH_KEY); } catch { /* 저장 못 해도 진행 */ } };
 
@@ -55,13 +55,13 @@ function challengeBox() {
   const c = loadCh(), wk = G.challengeWeek(st.raw);
   if (c) {
     const res = G.judgeChallenge(st.raw, c);
-    if (!res) return `<div class="challenge"><h3>📅 이번 주 챌린지</h3><p>${esc(c.week)} 회차에 <b>${esc(c.name)}</b>(점수 ${c.s0})를 찍었다.</p><p class="dim">다음 회차 데이터가 나오면 결과 공개 (GenRank 는 매주 갱신)</p></div>`;
-    return `<div class="challenge"><h3>📅 챌린지 결과 (${esc(res.week1)})</h3>
+    if (!res) return `<div class="challenge"><h3>${ico('hud-calendar')} 이번 주 챌린지</h3><p>${esc(c.week)} 회차에 <b>${esc(c.name)}</b>(점수 ${c.s0})를 찍었다.</p><p class="dim">다음 회차 데이터가 나오면 결과 공개 (GenRank 는 매주 갱신)</p></div>`;
+    return `<div class="challenge"><h3>${ico('hud-calendar')} 챌린지 결과 (${esc(res.week1)})</h3>
       ${res.void ? `<p><b>${esc(c.name)}</b>: 채점 불가 (순위 밖이거나 방법론 버전이 바뀜)</p>`
-        : `<p><b>${esc(c.name)}</b> ${rk(res.r0)}→${rk(res.r1)}, 점수 ${res.s0}→${res.s1} <b class="${res.pct >= 0 ? 'g' : 'r'}">${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(1)}%</b></p><p>${res.pct > 0 ? '👽 역시 내 촉은 우주 최강!' : '👽 지구인 AI는 알다가도 모르겠군…'}</p>`}
+        : `<p><b>${esc(c.name)}</b> ${rk(res.r0)}→${rk(res.r1)}, 점수 ${res.s0}→${res.s1} <b class="${res.pct >= 0 ? 'g' : 'r'}">${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(1)}%</b></p><p>${res.pct > 0 ? '역시 내 촉은 우주 최강!' : '지구인 AI는 알다가도 모르겠군…'}</p>`}
       <button data-act="chNew">새 챌린지</button></div>`;
   }
-  return `<div class="challenge"><h3>📅 이번 주 챌린지 (${esc(wk)} 기준)</h3><p>다음 회차에 점수가 오를 브랜드 하나를 찍어라.</p>
+  return `<div class="challenge"><h3>${ico('hud-calendar')} 이번 주 챌린지 (${esc(wk)} 기준)</h3><p>다음 회차에 점수가 오를 브랜드 하나를 찍어라.</p>
     <select id="chsel" aria-label="챌린지 브랜드">${st.raw.map((m) => { const i = m.weeks.indexOf(wk); return `<optgroup label="${esc(m.label)}">${m.brands.filter((b) => b.scores[i] != null).map((b) => `<option value="${esc(m.key)}|${esc(b.id)}">${rk(b.ranks[i])} ${esc(b.name)} (${b.scores[i]})</option>`).join('')}</optgroup>`; }).join('')}</select>
     <button data-act="chPick">찍기</button></div>`;
 }
@@ -118,7 +118,7 @@ function viewBriefing() {
 // 무료 기본 정보: 지금 회차까지의 점수 차트 + 추세선(지난 점수들의 직선 근사). 미래 점수는 절대 안 씀
 function chart(b) {
   const pts = b.scores.slice(0, st.turn + 1).map((s, i) => [i, s]).filter(([, s]) => s != null);
-  if (pts.length < 2) return '<p class="dim">📈 이 챕터 첫 관측이라 아직 기록이 없어 (방법론이 바뀌면 예전 점수와 비교 불가)</p>';
+  if (pts.length < 2) return '<p class="dim">이 챕터 첫 관측이라 아직 기록이 없어 (방법론이 바뀌면 예전 점수와 비교 불가)</p>';
   const n = pts.length, mx = pts.reduce((a, [x]) => a + x, 0) / n, my = pts.reduce((a, [, y]) => a + y, 0) / n;
   const slope = pts.reduce((a, [x, y]) => a + (x - mx) * (y - my), 0) / pts.reduce((a, [x]) => a + (x - mx) ** 2, 0);
   const fit = (x) => my + slope * (x - mx), x0 = pts[0][0], x1 = pts.at(-1)[0];
@@ -139,14 +139,14 @@ function intelPanel() {
   const b = st.selected && G.findBrand(st, st.current, st.selected);
   if (!b) return `<aside class="panel"><h3>${ico('hud-headset')} 도청 장치</h3><p class="dim">종목을 눌러 도청 대상을 고르세요.</p><p>남은 에너지: ${ico('hud-battery').repeat(st.energy) || '없음'}</p></aside>`;
   const u = (k) => st.unlocked[`${k === 'cite' ? st.current : b.id}:${k}`]; // 출처 기사는 시장 단위라 한 번 열면 그 시장 전체
-  const lock = (k, label) => `<button class="lock" data-act="unlock" data-kind="${k}">🔒 ${label} 열람 (에너지 1)</button>`;
+  const lock = (k, label) => `<button class="lock" data-act="unlock" data-kind="${k}">${ico('hud-battery')} ${label} 열람 (에너지 1)</button>`;
   const m = market();
   return `<aside class="panel"><h3>${ico('hud-headset')} 도청 장치</h3><p><b>${esc(b.name)}</b></p>
     <p>남은 에너지: ${ico('hud-battery').repeat(st.energy) || '없음'}</p>
-    <h4>📈 관측 기록 (무료)</h4>${chart(b)}
+    <h4>관측 기록 (무료)</h4>${chart(b)}
     <h3>${ico('hud-battery')} 추가 도청</h3>
-    ${u('ai') ? '<h4>🧭 도청 종합 신호</h4><div id="signal" class="dim">신호 분석 중...</div>' : ''}
-    <h4>AI별 추천 차이</h4>${u('ai') ? '<div id="aivotes" class="dim">AI 대화 도청 중...</div>' : (st.upg.decoder ? '<div id="aivotes" class="dim" data-one>🔓 해독기 작동 중...</div>' : '') + lock('ai', 'AI별 추천')}
+    ${u('ai') ? '<h4>도청 종합 신호</h4><div id="signal" class="dim">신호 분석 중...</div>' : ''}
+    <h4>AI별 추천 차이</h4>${u('ai') ? '<div id="aivotes" class="dim">AI 대화 도청 중...</div>' : (st.upg.decoder ? '<div id="aivotes" class="dim" data-one>해독기 작동 중...</div>' : '') + lock('ai', 'AI별 추천')}
     <h4>지구 신문 해독</h4>${u('cite') ? `<div id="cites" class="dim">해독 중...</div>` : lock('cite', `AI 답변 속 근거 기사 (${esc(m.name)} 전체)`)}
   </aside>`;
 }
@@ -154,9 +154,9 @@ function intelPanel() {
 // 이번 회차에 걸린 이벤트 카드 효과
 function effects() {
   const m = st.mods, out = [];
-  if ((m.landMul ?? 1) !== 1) out.push(`🏷️ 땅값 ${m.landMul < 1 ? '' : '+'}${Math.round((m.landMul - 1) * 100)}%`);
-  if ((m.quizMul ?? 1) !== 1) out.push(`🍗 예측 보상 ×${m.quizMul}`);
-  if ((m.missionMul ?? 1) !== 1) out.push(`🎂 임무 보상 ×${m.missionMul}`);
+  if ((m.landMul ?? 1) !== 1) out.push(`땅값 ${m.landMul < 1 ? '' : '+'}${Math.round((m.landMul - 1) * 100)}%`);
+  if ((m.quizMul ?? 1) !== 1) out.push(`예측 보상 ×${m.quizMul}`);
+  if ((m.missionMul ?? 1) !== 1) out.push(`임무 보상 ×${m.missionMul}`);
   return out.length ? `<p class="dim">이번 회차 효과: ${out.join(' · ')}</p>` : '';
 }
 
@@ -179,7 +179,7 @@ function revealChart(hist, open) {
 function viewReveal() {
   const r = st.lastReport, n = r.rows.length, done = reveal >= n * 2;
   return `<section class="center">
-    <h2>📡 지구 AI 개표 중… (${esc(r.week)})</h2>
+    <h2>지구 AI 개표 중… (${esc(r.week)})</h2>
     ${r.rows.map((x, i) => {
       if (reveal < i * 2) return '';
       const open = reveal >= i * 2 + 1;
@@ -208,7 +208,7 @@ function stepReveal() {
 function viewReform() {
   const f = st.lastReport.reform, sum = f.rows.reduce((a, x) => a + x.value, 0);
   return `<section class="center">
-    <h1 class="g">📢 지구 AI 대개편!</h1>
+    <h1 class="g">지구 AI 대개편!</h1>
     <img class="story-img" src="${IMG.reform}" alt="번개 치는 AI 서버 타워 앞에서 당황한 외계인">
     <div class="bubble">${boss} 비상! 지구 AI의 채점 방식이 <b>v${esc(f.from)}.x → v${esc(f.to)}.x</b>로 바뀌었다.<br>
       예전 점수와 새 점수는 비교할 수 없다. 그래서 보유 주식은 전부 <b>지난 챕터 마지막 주가</b>로 강제 정산했다.<br>
@@ -223,20 +223,20 @@ function eventPopup() {
   const c = G.currentCard(st);
   if (!showEvent || !c) return '';
   return `<div class="modal"><section class="modal-box">
-    <p class="r">🚨 긴급 보고${eventFromNext ? ' · 다음 회차로 가기 전에 처리해야 한다!' : ''}</p>
+    <p class="r">긴급 보고${eventFromNext ? ' · 다음 회차로 가기 전에 처리해야 한다!' : ''}</p>
     <div class="card"><div class="art">${IMG['ev-' + c.id] ? `<img src="${IMG['ev-' + c.id]}" alt="">` : c.icon}</div><h2>${esc(c.title)}</h2><p>${esc(c.text)}</p></div>
     ${c.options.map((o, i) => {
       const cost = G.optionCost(st, o), poor = cost > st.cash;
       return `<button class="big opt" data-act="card" data-i="${i}" ${poor ? 'disabled' : ''}>${esc(o.label)}${cost && typeof o.cost === 'function' ? ` (${won(cost)})` : ''}${poor ? ' · 현금 부족' : ''}</button>`;
     }).join('')}
-    ${c.quiz ? '<button data-act="cardLater">🔍 잠깐, 거래소에서 찾아보고 올게요 (다음 회차 전에 다시 뜸)</button>' : ''}
+    ${c.quiz ? '<button data-act="cardLater">잠깐, 거래소에서 찾아보고 올게요 (다음 회차 전에 다시 뜸)</button>' : ''}
     <p class="dim">현금 ${won(st.cash)}</p>
   </section></div>`;
 }
 
 function quizPanel() {
   if (!st.quiz.length) return '';
-  return `<h4>🔮 예측 (정답당 +${won(G.quizReward(st))}, 다음 회차로 넘어가면 채점)</h4>` + st.quiz.map((x, i) => `<div class="quiz"><p>${esc(x.text)}${G.quizRiskMul(st, x) > 1 ? ` <b class="r">🔴 고위험 ×${G.quizRiskMul(st, x)}</b>` : ''}</p>
+  return `<h4>예측 (정답당 +${won(G.quizReward(st))}, 다음 회차로 넘어가면 채점)</h4>` + st.quiz.map((x, i) => `<div class="quiz"><p>${esc(x.text)}${G.quizRiskMul(st, x) > 1 ? ` <b class="r"><i class="dot r"></i> 고위험 ×${G.quizRiskMul(st, x)}</b>` : ''}</p>
     ${x.choices.map(([v, label]) => `<button class="pick ${x.pick === v ? 'on' : ''}" data-act="pick" data-i="${i}" data-v="${esc(v)}">${esc(label)}</button>`).join(' ')}</div>`).join('');
 }
 
@@ -244,7 +244,7 @@ function quizPanel() {
 function guide() {
   if (!tutorial) return '';
   const step = !st.selected ? '① 가운데 표에서 종목 하나를 눌러라.'
-    : !Object.keys(st.unlocked).length ? '② 오른쪽 도청 장치에서 차트의 <b>추세선</b>을 보고, 🔒 추가 도청도 하나 열어봐라.'
+    : !Object.keys(st.unlocked).length ? '② 오른쪽 도청 장치에서 차트의 <b>추세선</b>을 보고, 추가 도청도 하나 열어봐라.'
     : !Object.keys(st.pos).length ? '③ 오를 것 같으면 수량을 정하고 <b>매수</b>!'
     : '④ 준비 끝. 아래 <b>다음 회차로</b>를 눌러 결과를 보자.';
   return `<b>신입 교육</b><br>${step}`;
@@ -262,7 +262,7 @@ function viewMarket() {
     : `지구인들이 AI에게 ${esc(m.name)} 추천을 묻고 있군.<br>어디 한번 엿들어 볼까?`;
   return `<header>
       <span class="logo-s"><img class="head" src="${IMG['alien-head']}" alt=""> 에일리언 주식회사</span>
-      <span class="pill">${tutorial ? '🎓 연습 회차' : `${ico('hud-calendar')} 시즌 모드 · 챕터 ${st.chapter + 1}`}</span>
+      <span class="pill">${tutorial ? '연습 회차' : `${ico('hud-calendar')} 시즌 모드 · 챕터 ${st.chapter + 1}`}</span>
       ${tutorial ? '<span class="dim">실전에 반영 안 됨</span>' : `<span class="turn">${pad(pg.now)} / ${pad(pg.total)}회차</span>`}
       ${stat(ico('hud-coin'), '현금', `<b class="g">${won(st.cash)}</b>`)}
       ${stat('', '총자산', `<b>${won(G.assets(st))}</b>`)}
@@ -290,7 +290,7 @@ function viewMarket() {
       </aside>
       <main class="panel">
         <nav>${st.markets.map((x) => `<button class="tab ${x.key === st.current ? 'on' : ''}" data-act="tab" data-key="${esc(x.key)}">${ico(x.img)} <span class="tab-full">${esc(x.name)}</span><span class="tab-short">${esc(x.short ?? x.name)}</span></button>`).join('')}</nav>
-        <p class="dim">💡 주가 = AI 추천 점수 × ${CONFIG.priceScale}. AI가 더 많이 추천할수록 오른다.</p>
+        <p class="dim">주가 = AI 추천 점수 × ${CONFIG.priceScale}. AI가 더 많이 추천할수록 오른다.</p>
         <table class="mkt">
           <tr><th>순위</th><th>브랜드</th><th>점수</th><th>주가</th><th>전 회차 대비</th><th>보유</th></tr>
           ${rows.map((b) => {
@@ -301,7 +301,7 @@ function viewMarket() {
               <td>${q || ''}</td></tr>`;
           }).join('')}
         </table>
-        ${Object.keys(st.risk).length ? `<p class="dim">위험도 = 이번 회차 AI 의견 일치 (🟢 안정 · 🟡 보통 · 🔴 고위험: 추천한 AI ${Math.round(CONFIG.risk.high * 100)}% 이하). 고위험은 배당 ×${CONFIG.risk.dividendMul.high}, 예측 보상 ×${CONFIG.risk.quizMul.high}</p>` : ''}
+        ${Object.keys(st.risk).length ? `<p class="dim">위험도 = 이번 회차 AI 의견 일치 (<i class="dot g"></i> 안정 · <i class="dot y"></i> 보통 · <i class="dot r"></i> 고위험: 추천한 AI ${Math.round(CONFIG.risk.high * 100)}% 이하). 고위험은 배당 ×${CONFIG.risk.dividendMul.high}, 예측 보상 ×${CONFIG.risk.quizMul.high}</p>` : ''}
         <div class="trade">
           <label>수량 <input type="number" min="1" value="${qty}" id="qty"></label>
           <span>보유 현금 <b class="g">${won(st.cash)}</b></span>
@@ -319,7 +319,7 @@ function viewMarket() {
         <b>${st.land}%</b>
         <button data-act="land">땅 1% 사기 (${won(G.myLandCost(st))})</button>
       </div>
-      <div class="shop"><small>🛒 업그레이드</small>${Object.entries(CONFIG.upgrades).map(([k, x]) => `<button data-act="upg" data-k="${k}" ${st.upg[k] ? 'disabled' : ''}>${x.name} <b>${st.upg[k] ? '보유' : won(x.cost)}</b><small>${esc(x.desc)}</small></button>`).join('')}</div>
+      <div class="shop"><small>업그레이드</small>${Object.entries(CONFIG.upgrades).map(([k, x]) => `<button data-act="upg" data-k="${k}" ${st.upg[k] ? 'disabled' : ''}>${x.name} <b>${st.upg[k] ? '보유' : won(x.cost)}</b><small>${esc(x.desc)}</small></button>`).join('')}</div>
       <button class="big next" data-act="next">다음 회차로 ≫</button>
     </div>
     ${eventPopup()}
@@ -327,28 +327,28 @@ function viewMarket() {
     ${footer()}`;
 }
 
-const NEWS = { new: '🎉 [신규 상장]', drop: '⚠️ [상장 폐지 위기]', surge: '🚀 [급등]' };
+const NEWS = { new: '[신규 상장]', drop: '[상장 폐지 위기]', surge: '[급등]' };
 function viewReport() {
   const r = st.lastReport, cnt = (v) => `data-to="${v}" data-won`; // 숫자 카운트업 대상
   const mood = r.total >= CONFIG.boomPnl ? 'boom' : r.total <= -CONFIG.boomPnl ? 'crash' : '';
   return `<section class="center report ${mood}">
-    <h2>📊 ${tutorial ? '연습' : `${r.no}회차`} 정산 (${esc(r.week)})</h2>
+    <h2>${tutorial ? '연습' : `${r.no}회차`} 정산 (${esc(r.week)})</h2>
     ${r.rows.length ? `<table>${r.rows.map((x) => `<tr><td><b>${esc(x.name)}</b> ${rk(x.r0)}→${rk(x.r1)},
       점수 ${x.s0}→${x.s1 ?? '집계 밖'}${x.s1 != null ? ` (${signed(x.s1 - x.s0)})` : ''} → 주가 ${signed(x.p1 - x.p0)}
       × ${x.qty > 0 ? x.qty : `공매도 ${-x.qty}`}주</td><td class="${x.pnl >= 0 ? 'g' : 'r'}">${won(x.pnl)}</td></tr>`).join('')}</table>` : '<p class="dim">보유 종목이 없었다.</p>'}
     ${mood ? `<div class="react"><img src="${IMG.alien}" alt=""><span>${mood === 'boom' ? '꺄오! 지구 AI가 내 편이다!!' : '으아… 우주선 할부금이…'}</span></div>` : ''}
     <p>주식 손익 <b class="${r.total >= 0 ? 'g' : 'r'}" ${cnt(r.total)}>${won(r.total)}</b></p>
-    ${r.news?.length ? `<div class="breaking"><h3>📺 지구 AI 속보</h3>${r.news.map((n) => `<p class="news-${n.kind}">${NEWS[n.kind]} <b>${esc(n.name)}</b> <span class="dim">${esc(n.market)}</span> ${rk(n.r0)} → <b>${rk(n.r1)}</b>${n.held ? ' <b class="g">· 내 종목!</b>' : ''}</p>`).join('')}</div>` : ''}
-    ${r.quiz.length ? `<h3>🔮 예측 결과</h3><table>${r.quiz.map((x) => {
+    ${r.news?.length ? `<div class="breaking"><h3>지구 AI 속보</h3>${r.news.map((n) => `<p class="news-${n.kind}">${NEWS[n.kind]} <b>${esc(n.name)}</b> <span class="dim">${esc(n.market)}</span> ${rk(n.r0)} → <b>${rk(n.r1)}</b>${n.held ? ' <b class="g">· 내 종목!</b>' : ''}</p>`).join('')}</div>` : ''}
+    ${r.quiz.length ? `<h3>예측 결과</h3><table>${r.quiz.map((x) => {
       const name = (v) => x.choices.find(([c]) => c === v)?.[1] ?? '-';
       return `<tr><td>${esc(x.text)}</td><td>내 답: ${esc(name(x.pick))}</td><td>정답: ${esc(x.ans == null ? '없음' : name(x.ans))}</td>
-        <td class="${x.ok ? 'g' : 'r'}">${x.ok ? '⭕' : x.pick == null ? '미응답' : '❌'}${x.mul > 1 ? ` ×${x.mul}` : ''}</td></tr>`;
+        <td class="${x.ok ? 'g' : 'r'}">${x.ok ? '정답' : x.pick == null ? '미응답' : '오답'}${x.mul > 1 ? ` ×${x.mul}` : ''}</td></tr>`;
     }).join('')}</table>` : ''}
-    ${r.quizCash ? `<p>🔮 예측 보상 +<b class="g" ${cnt(r.quizCash)}>${won(r.quizCash)}</b></p>` : ''}
-    ${r.rows.filter((x) => !x.div && x.qty > 0 && x.risk === 'high' && CONFIG.dividend[x.r1 - 1]).map((x) => `<p class="dim">🔴 ${esc(x.name)} ${x.r1}위지만 고위험(AI 의견 분열)이라 배당 없음</p>`).join('')}
-    ${r.rows.filter((x) => x.div).map((x) => `<p>💰 배당: ${esc(x.name)} ${x.r1}위 × ${x.qty}주 <b class="g">+${won(x.div)}</b></p>`).join('')}
-    ${r.rent ? `<p>🏠 땅 임대료: 지구 ${st.land}% +<b class="g" ${cnt(r.rent)}>${won(r.rent)}</b></p>` : ''}
-    ${r.vault ? `<div class="bubble">🛸 우주선 금고 발동! 파산 직전에 비상금이 나와 총자산이 ${won(CONFIG.vaultCash)}이 됐다. 다음은 없다…</div>` : ''}
+    ${r.quizCash ? `<p>예측 보상 +<b class="g" ${cnt(r.quizCash)}>${won(r.quizCash)}</b></p>` : ''}
+    ${r.rows.filter((x) => !x.div && x.qty > 0 && x.risk === 'high' && CONFIG.dividend[x.r1 - 1]).map((x) => `<p class="dim"><i class="dot r"></i> ${esc(x.name)} ${x.r1}위지만 고위험(AI 의견 분열)이라 배당 없음</p>`).join('')}
+    ${r.rows.filter((x) => x.div).map((x) => `<p>${ico('hud-coin')} 배당: ${esc(x.name)} ${x.r1}위 × ${x.qty}주 <b class="g">+${won(x.div)}</b></p>`).join('')}
+    ${r.rent ? `<p>${ico('hud-earth')} 땅 임대료: 지구 ${st.land}% +<b class="g" ${cnt(r.rent)}>${won(r.rent)}</b></p>` : ''}
+    ${r.vault ? `<div class="bubble">${ico('ufo')} 우주선 금고 발동! 파산 직전에 비상금이 나와 총자산이 ${won(CONFIG.vaultCash)}이 됐다. 다음은 없다…</div>` : ''}
     <div class="bubble">${boss} ${r.missionOk ? `임무 성공! 보너스 <b ${cnt(r.missionCash)}>${won(r.missionCash)}</b> 지급.` : '임무 실패. 본부가 실망하고 있다…'}</div>
     ${tutorial ? `<div class="bubble">${boss} 연습 끝! 이렇게 AI 순위가 바뀌면 주가가 따라 움직인다.<br>이제 진짜다. 연습에서 쓴 돈은 잊어라. 자금 ${won(CONFIG.startCash)}으로 새로 시작한다.</div>
     <button class="big" data-act="skip">실전 시작 ≫</button>`
@@ -382,7 +382,7 @@ function viewEnding() {
   const coins = show ? Array.from({ length: 28 }, () => `<i style="left:${Math.random() * 100}%;animation-delay:${4.4 + Math.random() * 2.5}s;animation-duration:${1.6 + Math.random()}s"></i>`).join('') : '';
   const art = st.ending === 'conquer' ? `<div class="stage"><div class="cam" style="--img:url(${conquerImg})">${e.art}<i class="crowd"></i><i class="glow"></i></div></div>` : e.art;
   return `<section class="center ending ${st.ending}${intro ? ' intro' : ''}"${show ? ' data-act="endSkip"' : ''}>
-    ${show ? `<div class="contract"><p>📜 지구 매입 계약서</p><b class="count" data-to="${st.land}">0%</b><span class="stamp">체결!</span></div><div class="coins" aria-hidden="true">${coins}</div>` : ''}
+    ${show ? `<div class="contract"><p>지구 매입 계약서</p><b class="count" data-to="${st.land}">0%</b><span class="stamp">체결!</span></div><div class="coins" aria-hidden="true">${coins}</div>` : ''}
     <h1>${e.title}</h1>
     <div class="art">${art}</div>
     <p class="quote">"${e.text}"</p>
@@ -426,11 +426,11 @@ async function shareCard() {
 // ── 그리기 ──
 function render() {
   const views = { title: viewTitle, story: () => viewStory(), storyEnd: () => viewStory(true), briefing: viewBriefing, market: viewMarket, report: viewReport, reform: viewReform, reveal: viewReveal, ending: viewEnding };
-  if (screen === 'loading') app.innerHTML = `<section class="center"><p>${error ? `⚠️ 데이터를 불러오지 못했어요: ${esc(error)}</p><button class="big" data-act="retry">다시 시도</button><p class="dim">계속 안 되면 잠시 뒤 다시 와 주세요.` : `📡 지구 AI 도청 장치 연결 중...</p>${slow ? '<p class="dim">응답이 늦어지고 있어요. GenRank 서버와 연결 중이니 조금만 기다려 주세요…</p>' : ''}<p>`}</p></section><footer>측정 주: 불러오는 중 · 출처: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a></footer>`;
+  if (screen === 'loading') app.innerHTML = `<section class="center"><p>${error ? `데이터를 불러오지 못했어요: ${esc(error)}</p><button class="big" data-act="retry">다시 시도</button><p class="dim">계속 안 되면 잠시 뒤 다시 와 주세요.` : `${ico('hud-headset')} 지구 AI 도청 장치 연결 중...</p>${slow ? '<p class="dim">응답이 늦어지고 있어요. GenRank 서버와 연결 중이니 조금만 기다려 주세요…</p>' : ''}<p>`}</p></section><footer>측정 주: 불러오는 중 · 출처: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a></footer>`;
   app.className = tutorial ? 'tuto' : '';
   if (screen !== 'loading') app.innerHTML = views[screen]() + (tutorial || screen === 'briefing' ? '<button class="skip" data-act="skip">튜토리얼 건너뛰기 ✕</button>' : '')
-    + `<button class="mute" data-act="mute" aria-label="효과음 켜기/끄기">${muted ? '🔇' : '🔊'}</button>`
-    + (snapshot ? `<div class="snap-badge" title="GenRank API 에 닿지 않아 저장해 둔 실제 응답으로 진행 중">📦 스냅샷 모드 · 측정 주 ${esc(snapshot.week)}</div>` : '');
+    + `<button class="mute" data-act="mute" aria-label="효과음 켜기/끄기">${muted ? '♪ OFF' : '♪ ON'}</button>`
+    + (snapshot ? `<div class="snap-badge" title="GenRank API 에 닿지 않아 저장해 둔 실제 응답으로 진행 중">스냅샷 모드 · 측정 주 ${esc(snapshot.week)}</div>` : '');
   if (screen === 'market') fillRisk();
   if (screen === 'market' && st.selected && st.unlocked[`${st.current}:cite`]) fillNews();
   if (screen === 'market' && st.selected && (st.unlocked[`${st.selected}:ai`] || st.upg.decoder)) fillAiVotes();
@@ -460,7 +460,7 @@ async function fillAiVotes() {
     if (!votes.length) { box.textContent = '이 회차는 AI 대화가 잡히지 않아'; return; }
     if (box.hasAttribute('data-one')) { // 해독기: ChatGPT 한 곳만 무료로
       const v = votes.find((x) => x.model.startsWith('openai/')) || votes[0];
-      box.innerHTML = `<p>🔓 해독기: <b>${esc(AI_NAME[v.model] || v.model.split('/').pop())}</b>는 질문 ${v.asked}개 중 <b class="${v.hit ? 'g' : 'r'}">${v.hit}개</b>에서 추천${v.avgRank ? ` (평균 ${v.avgRank.toFixed(1)}위)` : ''}</p>`;
+      box.innerHTML = `<p>해독기: <b>${esc(AI_NAME[v.model] || v.model.split('/').pop())}</b>는 질문 ${v.asked}개 중 <b class="${v.hit ? 'g' : 'r'}">${v.hit}개</b>에서 추천${v.avgRank ? ` (평균 ${v.avgRank.toFixed(1)}위)` : ''}</p>`;
       return;
     }
     const m = market(), pw = m.weeks[st.turn - 1]; // 지난 회차, 방법론 메이저 버전이 같을 때만 비교 (규칙 8)
@@ -468,19 +468,19 @@ async function fillAiVotes() {
     fillSignal(id, votes, prev);
     const tr = G.aiTrend(prev, votes), nm = (x) => esc(AI_NAME[x] || x.split('/').pop());
     const trend = !prev.length ? '지난 회차 기록이 없어 동향은 다음 회차부터'
-      : tr.up.length || tr.down.length ? [tr.up.length && `<b class="g">🔺 ${tr.up.length}곳 더 추천</b> (${tr.up.map(nm).join(', ')})`, tr.down.length && `<b class="r">🔻 ${tr.down.length}곳 덜 추천</b> (${tr.down.map(nm).join(', ')})`].filter(Boolean).join(' · ')
+      : tr.up.length || tr.down.length ? [tr.up.length && `<b class="g">▲ ${tr.up.length}곳 더 추천</b> (${tr.up.map(nm).join(', ')})`, tr.down.length && `<b class="r">▼ ${tr.down.length}곳 덜 추천</b> (${tr.down.map(nm).join(', ')})`].filter(Boolean).join(' · ')
       : '지난 회차와 그대로';
     box.innerHTML = `<p>AI ${votes.length}개 중 <b class="g">${votes.filter((v) => v.hit).length}개</b>가 추천했다</p>`
-      + `<p>📡 AI 동향 (지난 회차 대비): ${trend}</p>`
-      + `<p>${G.aiCalm(votes) ? '🟢 의견 일치: AI 대부분이 추천 → 잔잔한 편' : '🟡 의견 분분: 추천이 적거나 갈림 → 출렁일 수 있음'}</p>`
-      + `<p class="dim">💡 힌트일 뿐! AI가 마음을 바꿔도 점수는 반대로 갈 때가 있다</p>`
+      + `<p>AI 동향 (지난 회차 대비): ${trend}</p>`
+      + `<p>${G.aiCalm(votes) ? '<i class="dot g"></i> 의견 일치: AI 대부분이 추천 → 잔잔한 편' : '<i class="dot y"></i> 의견 분분: 추천이 적거나 갈림 → 출렁일 수 있음'}</p>`
+      + `<p class="dim">힌트일 뿐! AI가 마음을 바꿔도 점수는 반대로 갈 때가 있다</p>`
       + votes.map((v) => `<div class="bar"><span>${esc(AI_NAME[v.model] || v.model.split('/').pop())}</span><i style="width:${(v.hit / v.asked) * 100}%"></i><em>${v.avgRank ? `${v.avgRank.toFixed(1)}위` : '✕'}</em></div>`).join('')
       + `<p class="dim">막대 = 질문 ${qs.length}개 중 추천한 비율 · 숫자 = 추천할 때 평균 순위<br>도청한 질문: "${esc(qs[0]?.text ?? '')}"${qs.length > 1 ? ` 외 ${qs.length - 1}개` : ''} · ${esc(wk)} 기준</p>`;
   } catch (e) { const box = document.getElementById('aivotes'); if (box) box.textContent = '도청 실패: ' + e.message; }
 }
 
 // 위험도 배지: 시장 탭을 처음 열 때 AI 데이터(하루 캐시)로 이번 회차 위험도를 계산. 실패하면 배지 없이 '보통' 취급
-const RISK = { stable: '🟢 안정', normal: '🟡 보통', high: '🔴 고위험' };
+const RISK = { stable: '<i class="dot g"></i> 안정', normal: '<i class="dot y"></i> 보통', high: '<i class="dot r"></i> 고위험' };
 const riskBadge = (key, id) => (st.risk[`${key}|${id}`] ? `<small class="risk risk-${G.riskAt(st, key, id)}">${RISK[G.riskAt(st, key, id)]}</small>` : '');
 async function fillRisk() {
   const s = st, m = market(), k = `${m.key}:${s.chapter}:${s.turn}`;
@@ -493,7 +493,7 @@ async function fillRisk() {
 }
 
 // 도청 종합 신호: 순위 추세 + AI 동의 수 + (신문 해독을 열었으면) 출처 성격. 근거 숫자를 같이 보여준다
-const SIGNAL = { strong: ['g', '📶 상승 신호 강함'], weak: ['', '📉 상승 신호 약함'], mixed: ['r', '🔀 신호 엇갈림'] };
+const SIGNAL = { strong: ['g', '상승 신호 강함'], weak: ['', '상승 신호 약함'], mixed: ['r', '신호 엇갈림'] };
 async function fillSignal(id, votes, prev) {
   const m = market(), b = G.findBrand(st, st.current, id), wk = week();
   const articles = st.unlocked[`${st.current}:cite`] ? G.brandNews(await loadNews(m, wk).catch(() => []), id).articles : null;
@@ -503,11 +503,11 @@ async function fillSignal(id, votes, prev) {
   const [cls, label] = SIGNAL[s.level];
   box.className = '';
   box.innerHTML = `<p><b class="${cls}">${label}</b></p>`
-    + s.parts.map((p) => `<p>${p.v > 0 ? '🟢' : p.v < 0 ? '🔴' : '⚪'} ${esc(p.text)}</p>`).join('')
-    + '<p class="dim">💡 실제 데이터로 만든 힌트일 뿐, 다음 회차를 보장하지 않는다</p>';
+    + s.parts.map((p) => `<p>${p.v > 0 ? '<i class="dot g"></i>' : p.v < 0 ? '<i class="dot r"></i>' : '<i class="dot n"></i>'} ${esc(p.text)}</p>`).join('')
+    + '<p class="dim">실제 데이터로 만든 힌트일 뿐, 다음 회차를 보장하지 않는다</p>';
 }
 
-const CITE_TYPE = { portal: '📝 블로그·포털', social: '🎬 SNS·영상', community: '💬 커뮤니티', directory: '📇 디렉터리', shopping: '🛒 쇼핑', media: '📰 언론', reference: '📚 백과', public: '🏛️ 공공', other: '🌐 기타' };
+const CITE_TYPE = { portal: '블로그·포털', social: 'SNS·영상', community: '커뮤니티', directory: '디렉터리', shopping: '쇼핑', media: '언론', reference: '백과', public: '공공', other: '기타' };
 async function fillNews() {
   const id = st.selected, wk = week(), m = market();
   try {
@@ -518,9 +518,9 @@ async function fillNews() {
     if (!answers.length) { box.textContent = '이 회차는 해독할 AI 답변이 없어'; return; }
     const b = G.findBrand(st, st.current, id), news = G.brandNews(answers, id);
     const quotes = news.answers.map((a) => [a.model, G.quote(a.text, a.entities.find((e) => e.id === id).name, a.entities.filter((e) => e.id !== id).map((e) => e.name))]).filter(([, q]) => q).sort((x, y) => y[1].length - x[1].length).slice(0, 2); // 긴 설명 문장 먼저
-    box.innerHTML = `<p>🔎 이번 주 AI 답변 ${news.total}개 중 <b class="${news.answers.length ? 'g' : 'r'}">${news.answers.length}개</b>가 ${esc(b.name)}을(를) 추천</p>`
-      + quotes.map(([model, q]) => `<p class="quote-ai">🗣️ "${esc(q)}" <span class="dim">— ${esc(AI_NAME[model] || model.split('/').pop())}</span></p>`).join('')
-      + (news.articles.length ? '<p class="dim">📰 이 추천의 근거로 인용된 기사</p>' + news.articles.slice(0, 3).map((c) => `<p>${CITE_TYPE[c.type] || '📰'} ${esc(c.title)} <a href="${esc(c.url)}" target="_blank" rel="noopener" class="dim">원문↗</a>${c.n > 1 ? ` <span class="dim">· AI ${c.n}곳 인용</span>` : ''}</p>`).join('')
+    box.innerHTML = `<p>이번 주 AI 답변 ${news.total}개 중 <b class="${news.answers.length ? 'g' : 'r'}">${news.answers.length}개</b>가 ${esc(b.name)}을(를) 추천</p>`
+      + quotes.map(([model, q]) => `<p class="quote-ai">"${esc(q)}" <span class="dim">— ${esc(AI_NAME[model] || model.split('/').pop())}</span></p>`).join('')
+      + (news.articles.length ? '<p class="dim">이 추천의 근거로 인용된 기사</p>' + news.articles.slice(0, 3).map((c) => `<p><span class="dim">[${CITE_TYPE[c.type] || '기타'}]</span> ${esc(c.title)} <a href="${esc(c.url)}" target="_blank" rel="noopener" class="dim">원문↗</a>${c.n > 1 ? ` <span class="dim">· AI ${c.n}곳 인용</span>` : ''}</p>`).join('')
         : news.answers.length ? '<p class="dim">추천은 했지만 인용한 기사는 없다</p>' : '<p class="dim">이번 주 AI들은 이 브랜드를 추천하지 않았다</p>')
       + `<p class="dim">${esc(m.name)} · ${esc(wk)} 기준 · 출처: GenRank.com</p>`;
   } catch (e) { const box = document.getElementById('cites'); if (box) box.textContent = '해독 실패: ' + e.message; }
@@ -553,7 +553,7 @@ app.addEventListener('click', (e) => {
   if (!el) return;
   const act = el.dataset.act, prev = screen;
   if (!['buy', 'sell', 'unlock', 'land', 'endSkip', 'upg'].includes(act)) sfx('click'); // 이 다섯은 아래에서 결과에 맞는 소리
-  if (act === 'mute') { const off = toggleMute(); el.textContent = off ? '🔇' : '🔊'; bgm(!off && screen !== 'ending'); return; } // 다시 그리지 않음 (엔딩 연출 보호)
+  if (act === 'mute') { const off = toggleMute(); el.textContent = off ? '♪ OFF' : '♪ ON'; bgm(!off && screen !== 'ending'); return; } // 다시 그리지 않음 (엔딩 연출 보호)
   if (act === 'retry') return boot();
   bgm(prev !== 'ending'); // 첫 클릭에 음악 시작 (브라우저가 그 전엔 소리를 막음), 엔딩에선 팡파르만
   if (act === 'start') screen = 'story';

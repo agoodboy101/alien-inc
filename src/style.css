@@ -264,3 +264,6 @@ td .ico { width: 26px; height: 26px; }
 .seo a { color: var(--gold); }
 .seo table { border-collapse: collapse; width: 100%; }
 .seo th, .seo td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+/* 신호등 점 (이모지 대신) */
+.dot { display: inline-block; width: .7em; height: .7em; vertical-align: middle; margin-right: 2px; border: 1px solid #000; }
+.dot.g { background: var(--g); } .dot.y { background: var(--gold); } .dot.r { background: var(--r); } .dot.n { background: var(--dim); }
