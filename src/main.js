@@ -275,12 +275,12 @@ function viewMarket() {
       <main class="panel">
         <nav>${st.markets.map((x) => `<button class="tab ${x.key === st.current ? 'on' : ''}" data-act="tab" data-key="${esc(x.key)}">${ico(x.img)} ${esc(x.name)}</button>`).join('')}</nav>
         <p class="dim">💡 주가 = AI 추천 점수 × ${CONFIG.priceScale}. AI가 더 많이 추천할수록 오른다.</p>
-        <table>
+        <table class="mkt">
           <tr><th>순위</th><th>브랜드</th><th>점수</th><th>주가</th><th>전 회차 대비</th><th>보유</th></tr>
           ${rows.map((b) => {
             const p = G.priceAt(b, st.turn), d = pct(p, prev(b)), q = G.qtyOf(st, m.key, b.id);
             return `<tr class="${st.selected === b.id ? 'sel' : ''}" data-act="select" data-id="${esc(b.id)}">
-              <td>${rk(b.ranks?.[st.turn])}</td><td>${ico(m.img)} ${esc(b.name)}</td><td>${b.scores[st.turn]}</td><td>${p.toLocaleString()}</td>
+              <td>${rk(b.ranks?.[st.turn])}</td><td title="${esc(b.name)}">${ico(m.img)} ${esc(b.name)}</td><td>${b.scores[st.turn]}</td><td>${p.toLocaleString()}</td>
               <td class="${d > 0 ? 'g' : d < 0 ? 'r' : ''}">${d > 0 ? '▲' : d < 0 ? '▼' : '-'} ${Math.abs(d).toFixed(1)}%</td>
               <td>${q || ''}</td></tr>`;
           }).join('')}

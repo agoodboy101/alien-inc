@@ -163,3 +163,24 @@ td .ico { width: 26px; height: 26px; }
 .challenge { border: 2px solid var(--line); padding: 10px 16px; margin: 20px auto 0; max-width: 520px; }
 .challenge h3 { margin: 0 0 6px; }
 .challenge select { max-width: 100%; padding: 4px; font: inherit; }
+/* 좁은 화면: 출처 줄은 고정 해제(본문을 가리지 않게 맨 아래), 소리 버튼은 오른쪽 아래 */
+@media (max-width: 900px) {
+  footer { position: static; padding-right: 64px; margin-top: 16px; }
+  .mute { bottom: 8px; left: auto; right: 8px; }
+}
+/* 모바일(390px 기준) */
+@media (max-width: 600px) {
+  header { gap: 6px 14px; padding: 8px 10px; }
+  header > * + * { padding-left: 0; border-left: 0; }
+  .logo-s { font-size: 18px; width: 100%; }
+  .stat i .ico { width: 24px; height: 24px; }
+  .stat b { font-size: 16px; }
+  .stat small { font-size: 11px; }
+  .tab { font-size: 13px; padding: 6px 4px; }
+  .mkt { font-size: 14px; }
+  .mkt th, .mkt td { padding: 6px 4px; }
+  .mkt th:nth-child(4), .mkt td:nth-child(4), .mkt td .ico { display: none; } /* 주가 = 점수 × 10 이라 모바일에선 점수만 */
+  .mkt td:nth-child(2) { white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+  .alien { max-width: 120px; }
+  .logo { font-size: 28px; }
+}
