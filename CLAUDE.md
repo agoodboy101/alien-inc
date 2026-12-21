@@ -71,6 +71,15 @@ D. 챕터제로 시즌 늘리기 ✅
 - 모바일(≤900px 출처 줄 고정 해제, ≤600px 거래소 표 주가 열 숨김·브랜드명 한 줄, HUD 축소)
 - README 전면 수정 (사용 장면, 지금 vs 이 게임, GenRank 데이터, AI 도구 사용 내역)
 
+## 완료: 2026-12-21 데이터 활용 강화 + 멀티 엔딩
+- 도청 종합 신호 (AI별 추천을 열면): 순위 추세(최근 3회차)·AI 동의 수(지난 회차 대비)·출처 성격(신문 해독을 열었을 때) → 강함/약함/엇갈림 + 근거 숫자. 규칙은 config.signal
+- 정산 속보: 실제 순위 변화로 신규 상장·상장 폐지 위기·급등 (config.news). mock 은 브랜드 6개라 거의 안 뜸, 실제 데이터에선 회차당 약 4개
+- 위험도 배지: 시장 탭을 열면 AI 데이터 자동 로드(시장마다 4번, 하루 캐시) → 안정/보통/고위험. 고위험은 배당 0, 예측 보상 1.5배 (config.risk)
+- 공동 언급 콤보는 안 함: /categories/{key}/graph 는 최근 4주 합계뿐(week 없음) → 과거 회차 시즌엔 미래 누설(규칙 7)
+- 엔딩 10개: 기존 5 + 월가의 늑대·AI의 신·치킨 교주·지구인 친구·고양이 행성(숨김). 판정 game.js pickEnding, 우선순위·기준 config.endings. 돕는 선택 = events.js help: true
+- 엔딩 도감: 타이틀, localStorage alien-endings. 엔딩 그림은 진엔딩만 전용, 나머지는 외계인 그림 + 소품 (main.js scene)
+- 테스트: npm run mock 후 주소 끝에 ?ending=wolf (mock 전용)
+
 ## 남은 작업 (우선순위 순)
 1. ~~citations 응답 모양 맞추기~~ ✅ → 2026-12-21 신문 해독을 `/questions/{slug}/results?week=` 로 교체, citations 는 이제 안 씀 (API_NOTES.md)
    - 추천 수 + AI 한마디(칭찬 문장만: `game.js` quote 의 PRAISE/BAD 단어 목록, 비교 문장 제외, 없으면 안 보임) + 그 답변들이 인용한 기사
