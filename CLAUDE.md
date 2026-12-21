@@ -19,6 +19,7 @@ GenRank.com 개발·영상 공모전 2027 (개발 부문) 출품작. 마감 2027
 - `assets/*.webp` 그림 (main.js 에서 `IMG['이름']` 으로 꺼내 씀)
 - `api/genrank.js` Vercel 서버 함수: API 키 보관, 허용 경로만 프록시, CDN 캐시
 - `scripts/prerender.js` 검색 노출용 정적 페이지 (npm run build 끝에 실행): public/snapshot 으로 /market·/brand·/question 페이지, 첫 화면 메타·본문, robots.txt, sitemap.xml, og.png 생성. 새 API 호출 없음
+- `scripts/og.js` 페이지별 공유 그림(public/og/*.jpg, 로컬 크롬): npm run build → npx vite preview → npm run og → npm run build. 스냅샷을 새로 받으면 같이 다시
 - `test/game.test.js` 검사 (`npm test`), `test/balance.js` 밸런스 시뮬레이터
 - `API_NOTES.md` 우리가 쓰는 API 요약. `docs/genrank-openapi.json`(전체 명세), `docs/genrank-api.md` 는 로컬에만 (커밋 제외)
 

@@ -20,6 +20,8 @@ const shell = fs.readFileSync(`${DIST}/index.html`, 'utf8');
 const styles = shell.match(/<link rel="stylesheet"[^>]*>/g).join('\n  '); // 빌드된 CSS (해시 파일명) 그대로
 const NOTE = 'AI 추천 점수 = 지구 AI들이 질문에 답할 때 이 브랜드를 얼마나 자주·앞에 추천했는지 GenRank 가 잰 값입니다. 맛·품질·판매 순위가 아닙니다.';
 const urls = [];
+const ogName = (url) => url.replace(/^\/|\/$/g, '').replace(/\//g, '-') + '.jpg'; // scripts/og.js 가 찍은 페이지별 공유 그림 (og.js 와 같은 규칙)
+const ogImage = (url) => (url !== '/' && fs.existsSync(`${DIST}/og/${ogName(url)}`) ? `${SITE}/og/${ogName(url)}` : `${SITE}/og.png`);
 
 function head({ title, desc, url }) {
   return `<title>${esc(title)}</title>
@@ -30,7 +32,7 @@ function head({ title, desc, url }) {
   <meta property="og:title" content="${esc(title)}" />
   <meta property="og:description" content="${esc(desc)}" />
   <meta property="og:url" content="${SITE}${url}" />
-  <meta property="og:image" content="${SITE}/og.png" />
+  <meta property="og:image" content="${ogImage(url)}" />
   <meta name="twitter:card" content="summary_large_image" />`;
 }
 const foot = (week) => `<footer>측정 주: ${esc(week)} | 출처: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a> (Source)
