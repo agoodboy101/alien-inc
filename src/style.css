@@ -222,3 +222,12 @@ td .ico { width: 26px; height: 26px; }
 /* 위험도 배지 (AI 의견 분열) */
 .risk { font-size: 11px; white-space: nowrap; }
 .risk-high { color: var(--r); }
+
+/* 엔딩 도감 (타이틀) */
+.dex { margin: 12px auto; max-width: 520px; text-align: left; background: rgba(0, 0, 0, .45); border: 2px solid var(--line); padding: 6px 10px; }
+.dex summary { cursor: pointer; }
+.dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 8px; }
+.dex-item { border: 2px solid var(--line); padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.dex-item small { color: var(--dim); font-size: 11px; }
+.dex-item.locked { filter: grayscale(1); opacity: .6; }
+.dex-item .sil { width: 40px; filter: brightness(0); image-rendering: pixelated; }

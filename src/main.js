@@ -38,6 +38,16 @@ const footer = (wk = week(), ver = market().versions?.[st.turn]) => `
 // 주간 챌린지 저장 (localStorage 가 막힌 브라우저에서도 게임은 돌아가게)
 const CH_KEY = 'alien-challenge';
 const loadCh = () => { try { return JSON.parse(localStorage.getItem(CH_KEY)); } catch { return null; } };
+// 엔딩 도감: 본 엔딩 id 목록 (막힌 브라우저면 저장 없이 진행)
+const DEX_KEY = 'alien-endings';
+const loadDex = () => { try { const a = JSON.parse(localStorage.getItem(DEX_KEY)); return Array.isArray(a) ? a : []; } catch { return []; } };
+const saveDex = (id) => { try { const a = loadDex(); if (!a.includes(id)) localStorage.setItem(DEX_KEY, JSON.stringify([...a, id])); } catch { /* 저장 못 해도 진행 */ } };
+function dexBox() {
+  const seen = loadDex(), ids = Object.keys(ENDINGS), n = ids.filter((k) => seen.includes(k)).length;
+  return `<details class="dex"><summary>📖 엔딩 도감 <b class="g">${n}/${ids.length}</b> 발견</summary><div class="dex-grid">${ids.map((k) => seen.includes(k)
+    ? `<div class="dex-item"><b>${esc(ENDINGS[k].title)}</b><small>"${esc(ENDINGS[k].text)}"</small></div>`
+    : `<div class="dex-item locked"><img class="sil" src="${IMG.alien}" alt=""><b>❓ ???</b><small>${esc(ENDINGS[k].hint)}</small></div>`).join('')}</div></details>`;
+}
 const saveCh = (c) => { try { if (c) localStorage.setItem(CH_KEY, JSON.stringify(c)); else localStorage.removeItem(CH_KEY); } catch { /* 저장 못 해도 진행 */ } };
 
 function challengeBox() {
@@ -63,6 +73,7 @@ function viewTitle() {
     <button class="big" data-act="start">시즌 모드 시작</button>
     <p class="press" aria-hidden="true">▶ PRESS START</p>
     ${challengeBox()}
+    ${dexBox()}
     ${IS_MOCK ? '<p class="mock">테스트 데이터로 실행 중</p>' : ''}
   </section></div>${footer()}`;
 }
@@ -343,16 +354,16 @@ function viewReport() {
 }
 
 const ENDINGS = {
-  conquer: { title: '지구 정복 100%', art: `<img class="story-img" src="${conquerImg}" alt="연단 위에서 두 팔 벌린 외계인과 절하는 지구인들">`, text: '이제 치킨은 전부 내 것이다…' },
-  partial: { title: '부분 정복', art: '👽🚩', text: '다음 시즌에 마저 사주마.' },
-  recall: { title: '본국 소환', art: '🛸💨', text: '사령관: 실망이다. 당장 돌아와라.' },
-  bankrupt: { title: '파산', art: '👽🧹', text: '외계인은 지구 편의점에서 알바를 시작했다.' },
-  rival: { title: '라이벌의 승리', art: '👾👑', text: '라이벌 행성이 지구를 먼저 사버렸다.' },
-  wolf: { title: '월가의 늑대', art: '👽🐺📉', text: '남들이 울 때 나는 웃었다. 떨어지는 것도 돈이 된다.' },
-  aigod: { title: 'AI의 신', art: '👽🔮✨', text: '지구 AI가 무슨 말을 할지 나는 이미 알고 있다.' },
-  chicken: { title: '치킨 교주', art: '👽🍗🙏', text: '외식만 판 결과, 나는 치킨 신의 대리인이 되었다.' },
-  friend: { title: '지구인 친구', art: '👽🤝🧑', text: '정복은 못 했지만… 지구인들이 김장하는 날 불러준다.' },
-  cat: { title: '고양이 행성', art: '🐈👑🪐', text: '츄르를 세 번 바쳤다. 이제 지구의 진짜 주인은 고양이다. 나는 집사가 되었다.' },
+  conquer: { hint: '지구를 전부 사면…', title: '지구 정복 100%', art: `<img class="story-img" src="${conquerImg}" alt="연단 위에서 두 팔 벌린 외계인과 절하는 지구인들">`, text: '이제 치킨은 전부 내 것이다…' },
+  partial: { hint: '목표 매입률은 넘겼는데…', title: '부분 정복', art: '👽🚩', text: '다음 시즌에 마저 사주마.' },
+  recall: { hint: '목표를 못 채우면…', title: '본국 소환', art: '🛸💨', text: '사령관: 실망이다. 당장 돌아와라.' },
+  bankrupt: { hint: '돈이 바닥나면…', title: '파산', art: '👽🧹', text: '외계인은 지구 편의점에서 알바를 시작했다.' },
+  rival: { hint: '라이벌이 먼저 다 사면…', title: '라이벌의 승리', art: '👾👑', text: '라이벌 행성이 지구를 먼저 사버렸다.' },
+  wolf: { hint: '떨어질 때 버는 쪽이 더 많다면…', title: '월가의 늑대', art: '👽🐺📉', text: '남들이 울 때 나는 웃었다. 떨어지는 것도 돈이 된다.' },
+  aigod: { hint: '예측을 거의 다 맞히면…', title: 'AI의 신', art: '👽🔮✨', text: '지구 AI가 무슨 말을 할지 나는 이미 알고 있다.' },
+  chicken: { hint: '한 시장만 사랑하면…', title: '치킨 교주', art: '👽🍗🙏', text: '외식만 판 결과, 나는 치킨 신의 대리인이 되었다.' },
+  friend: { hint: '긴급 보고 때 착하게 굴면…', title: '지구인 친구', art: '👽🤝🧑', text: '정복은 못 했지만… 지구인들이 김장하는 날 불러준다.' },
+  cat: { hint: '지구 최강의 생명체에게 계속 잘 보이면…', title: '고양이 행성', art: '🐈👑🪐', text: '츄르를 세 번 바쳤다. 이제 지구의 진짜 주인은 고양이다. 나는 집사가 되었다.' },
 };
 
 function viewEnding() {
@@ -553,7 +564,7 @@ app.addEventListener('click', (e) => {
   }
   else if (act === 'restart') { st = G.newGame(st.raw); screen = 'title'; }
   if (st?.ending === 'conquer' && screen === 'market') screen = 'ending';
-  if (screen === 'ending' && prev !== 'ending') { bgm(false); sfx(st.ending === 'conquer' ? 'fanfare' : st.ending === 'bankrupt' ? 'bankrupt' : ['recall', 'rival'].includes(st.ending) ? 'down' : 'mission'); }
+  if (screen === 'ending' && prev !== 'ending') { saveDex(st.ending); bgm(false); sfx(st.ending === 'conquer' ? 'fanfare' : st.ending === 'bankrupt' ? 'bankrupt' : ['recall', 'rival'].includes(st.ending) ? 'down' : 'mission'); }
   render();
   if (screen === 'report' && prev !== 'report') { // 정산: 카운트업 + 소리 (금전등록기 → 폭등/폭락 → 임무 결과)
     const r = st.lastReport;
