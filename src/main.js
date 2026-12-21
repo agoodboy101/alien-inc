@@ -90,8 +90,10 @@ function viewTitle() {
     <div class="logo"><img class="head" src="${IMG['alien-head']}" alt=""> 에일리언 주식회사</div>
     <img class="title-art" src="${IMG['title-key']}" alt="UFO 위에서 돈가방을 든 외계인이 지구를 내려다보는 장면">
     <p class="intro">지구 AI들의 <b>실제 브랜드 추천 순위(GenRank)</b>로 하는 주식 게임</p>
+    <p class="dim">AI가 어떤 브랜드를 추천하는지 궁금할 때, 매주 새 순위가 나오면 5분 동안 찍고 확인하는 게임</p>
     <p>무력은 실패했다. 이제 <b>돈으로 정복한다.</b></p>
     <button class="big" data-act="start">시즌 모드 시작</button>
+    <button data-act="skip">스토리 건너뛰고 바로 시작</button>
     <p class="press" aria-hidden="true">▶ PRESS START</p>
     ${findsBox()}
     ${challengeBox()}
