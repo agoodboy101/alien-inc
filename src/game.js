@@ -395,3 +395,14 @@ export function nextTurn(st) {
   }
   return report;
 }
+
+// ── 주간 챌린지: 최신 회차에서 브랜드 하나 찍기 → 다음 회차 데이터가 나오면 실제 점수 변화로 채점 ──
+export const challengeWeek = (raw) => raw[0].weeks.at(-1);
+// c = { market, id, week }. 아직 다음 회차가 없으면 null, 방법론 메이저 버전이 바뀌었거나 순위 밖이면 { void: true } (규칙 8)
+export function judgeChallenge(raw, c) {
+  const m = raw.find((x) => x.key === c.market), b = m?.brands.find((x) => String(x.id) === String(c.id)), i = m ? m.weeks.indexOf(c.week) : -1;
+  if (!b || i < 0 || i >= m.weeks.length - 1) return null;
+  const s0 = b.scores[i], s1 = b.scores[i + 1];
+  if (major(m.versions?.[i]) !== major(m.versions?.[i + 1]) || s0 == null || s1 == null) return { void: true, week1: m.weeks[i + 1] };
+  return { week1: m.weeks[i + 1], s0, s1, r0: b.ranks[i], r1: b.ranks[i + 1], pct: ((s1 - s0) / s0) * 100 };
+}

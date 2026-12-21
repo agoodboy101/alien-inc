@@ -35,11 +35,33 @@ const footer = (wk = week(), ver = market().versions?.[st.turn]) => `
   | 각 상표는 해당 기업 소유이며 본 게임 및 GenRank.com과 제휴 관계가 없습니다.${IS_MOCK ? ' <b class="mock">MOCK 데이터</b>' : ''}</footer>`;
 
 // ── 화면들 ──
+// 주간 챌린지 저장 (localStorage 가 막힌 브라우저에서도 게임은 돌아가게)
+const CH_KEY = 'alien-challenge';
+const loadCh = () => { try { return JSON.parse(localStorage.getItem(CH_KEY)); } catch { return null; } };
+const saveCh = (c) => { try { if (c) localStorage.setItem(CH_KEY, JSON.stringify(c)); else localStorage.removeItem(CH_KEY); } catch { /* 저장 못 해도 진행 */ } };
+
+function challengeBox() {
+  const c = loadCh(), wk = G.challengeWeek(st.raw);
+  if (c) {
+    const res = G.judgeChallenge(st.raw, c);
+    if (!res) return `<div class="challenge"><h3>📅 이번 주 챌린지</h3><p>${esc(c.week)} 회차에 <b>${esc(c.name)}</b>(점수 ${c.s0})를 찍었다.</p><p class="dim">다음 회차 데이터가 나오면 결과 공개 (GenRank 는 매주 갱신)</p></div>`;
+    return `<div class="challenge"><h3>📅 챌린지 결과 (${esc(res.week1)})</h3>
+      ${res.void ? `<p><b>${esc(c.name)}</b>: 채점 불가 (순위 밖이거나 방법론 버전이 바뀜)</p>`
+        : `<p><b>${esc(c.name)}</b> ${rk(res.r0)}→${rk(res.r1)}, 점수 ${res.s0}→${res.s1} <b class="${res.pct >= 0 ? 'g' : 'r'}">${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(1)}%</b></p><p>${res.pct > 0 ? '👽 역시 내 촉은 우주 최강!' : '👽 지구인 AI는 알다가도 모르겠군…'}</p>`}
+      <button data-act="chNew">새 챌린지</button></div>`;
+  }
+  return `<div class="challenge"><h3>📅 이번 주 챌린지 (${esc(wk)} 기준)</h3><p>다음 회차에 점수가 오를 브랜드 하나를 찍어라.</p>
+    <select id="chsel" aria-label="챌린지 브랜드">${st.raw.map((m) => { const i = m.weeks.indexOf(wk); return `<optgroup label="${esc(m.label)}">${m.brands.filter((b) => b.scores[i] != null).map((b) => `<option value="${esc(m.key)}|${esc(b.id)}">${rk(b.ranks[i])} ${esc(b.name)} (${b.scores[i]})</option>`).join('')}</optgroup>`; }).join('')}</select>
+    <button data-act="chPick">찍기</button></div>`;
+}
+
 function viewTitle() {
   return `<section class="center vcenter">
     <div class="logo">👽 에일리언 주식회사</div>
     <p>무력은 실패했다. 이제 <b>돈으로 정복한다.</b></p>
+    <p class="intro">지구 AI가 추천하는 브랜드 순위(GenRank 실제 데이터)를 도청해서, 오를 브랜드에 투자하고 그 돈으로 지구 땅을 사는 게임</p>
     <button class="big" data-act="start">시즌 모드 시작</button>
+    ${challengeBox()}
     ${IS_MOCK ? '<p class="mock">테스트 데이터로 실행 중</p>' : ''}
   </section>${footer()}`;
 }
@@ -462,6 +484,12 @@ app.addEventListener('click', (e) => {
     return say(err || (act === 'buy' ? '매수 완료' : '매도 완료'));
   }
   else if (act === 'pick') G.pick(st, Number(el.dataset.i), el.dataset.v);
+  else if (act === 'chPick') {
+    const [key, id] = document.getElementById('chsel').value.split('|'), wk = G.challengeWeek(st.raw);
+    const m = st.raw.find((x) => x.key === key), b = m.brands.find((x) => String(x.id) === id);
+    saveCh({ market: key, id, name: b.name, week: wk, s0: b.scores[m.weeks.indexOf(wk)] });
+  }
+  else if (act === 'chNew') saveCh(null);
   else if (act === 'upg') { const err = G.buyUpgrade(st, el.dataset.k); sfx(err ? 'error' : 'land'); return say(err || `${CONFIG.upgrades[el.dataset.k].name} 장착!`); }
   else if (act === 'land') {
     const msg = G.buyLand(st);

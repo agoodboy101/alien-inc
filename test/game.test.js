@@ -204,6 +204,17 @@ console.log('A 정산 예시:', `${row.name} ${row.r0}위→${row.r1}위, 점수
   v.cash = -1e9; G.nextTurn(v); assert.equal(v.ending, 'bankrupt'); // 두 번째는 못 막음
   console.log('업그레이드 OK');
 }
+// 주간 챌린지
+{
+  const raw = [{ key: 'k', weeks: ['W1', 'W2', 'W3'], versions: ['4.1', '4.2', '7.0'], brands: [{ id: 'b', scores: [100, 110, 50], ranks: [2, 1, 3] }] }];
+  assert.equal(G.challengeWeek(raw), 'W3');
+  assert.equal(G.judgeChallenge(raw, { market: 'k', id: 'b', week: 'W3' }), null); // 다음 회차 아직 없음
+  const r = G.judgeChallenge(raw, { market: 'k', id: 'b', week: 'W1' });
+  assert.deepEqual([r.week1, r.s0, r.s1, r.r0, r.r1, Math.round(r.pct)], ['W2', 100, 110, 2, 1, 10]);
+  assert.equal(G.judgeChallenge(raw, { market: 'k', id: 'b', week: 'W2' }).void, true); // 4.x → 7.x 는 비교 안 함
+  assert.equal(G.judgeChallenge(raw, { market: 'x', id: 'b', week: 'W1' }), null); // 없는 시장
+  console.log('챌린지 OK');
+}
 // 시즌 끝까지
 while (!st.ending) G.nextTurn(st);
 console.log('엔딩:', st.ending, '· 현금', st.cash);
