@@ -10,7 +10,7 @@ const memo = new Map(); // url -> { time, status, body }
 // 게임에서 쓰는 경로만 허용
 const ALLOWED = [
   /^\/categories$/,
-  /^\/categories\/[^/?#]+\/(rankings|history|matrix|citations|questions)$/,
+  /^\/categories\/[^/?#]+\/(history|questions)$/, // 주가·차트(history), 질문 목록(questions)
   /^\/questions\/[^/?#]+\/(history|results)$/, // 질문별 주간 AI별 언급·순위(history), 그 주 AI 답변·인용 기사(results)
 ];
 

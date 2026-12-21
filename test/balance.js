@@ -11,7 +11,7 @@ try { real = CONFIG.markets.map((c) => {
   const q = '?' + new URLSearchParams({ path: `/categories/${c.key}/history`, language: 'ko', weeks: 26, top: 12 });
   const f = cache + crypto.createHash('md5').update(q).digest('hex') + '.json';
   const h = normalizeHistory(JSON.parse(fs.readFileSync(f, 'utf8'))); h.brands = h.brands.filter((b) => !c.hide?.includes(b.name));
-  return { ...c, name: c.label, ...h, matrix: null };
+  return { ...c, name: c.label, ...h };
 }); } catch { console.log('실제 데이터 캐시 없음 → mock 만 (npm start 를 한 번 실행하면 생김)'); }
 const mock = CONFIG.markets.map((c) => ({ ...c, ...mockMarket(c) }));
 

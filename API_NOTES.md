@@ -18,7 +18,6 @@
 | --- | --- | --- |
 | 시장 찾기 | `/categories` | `q`(검색어), `limit` |
 | 주가 + 턴 정산 + 차트 | `/categories/{key}/history` | `weeks`, `top` |
-| 이번 주 순위 (지난주 순위 포함) | `/categories/{key}/rankings` | `week`, `limit` |
 | 도청: AI별 차이 | `/questions/{slug}/history` | `weeks` |
 | 도청: 지구 신문 해독 | `/questions/{slug}/results` | `week` |
 

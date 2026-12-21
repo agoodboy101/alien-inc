@@ -41,10 +41,6 @@ const arr = (x) =>
   : x?.items || x?.data || x?.results || x?.rows || x?.rankings
   || x?.categories || x?.editions || x?.history || x?.entries || [];
 
-const entId = (r) => String(r.entity?.id ?? r.entity_id ?? r.id ?? r.entity?.name ?? r.name);
-const entName = (r) => r.entity?.name ?? r.entity_name ?? r.name ?? '?';
-const weekOf = (e) => e.week ?? e.edition ?? e.date ?? e.edition_week;
-
 // history 응답 → { weeks:[날짜], versions:[방법론 버전], brands:[{id,name,scores:[주차별 점수|null]}] }
 // 실제 모양: { weeks:[{week_start, methodology_version}], entities:[{id,name}], points:[{week_start, entity_id, rank, score}] }
 export function normalizeHistory(raw) {
