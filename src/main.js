@@ -8,6 +8,7 @@ import conquerImg from '../assets/ending-conquer.webp';
 // assets/*.webp 를 이름으로 꺼내 쓴다: IMG['hud-coin']
 const IMG = Object.fromEntries(Object.entries(import.meta.glob('../assets/*.webp', { eager: true, import: 'default' })).map(([k, v]) => [k.match(/([\w-]+)\.webp$/)[1], v]));
 const ico = (name) => `<img class="ico" src="${IMG[name]}" alt="">`;
+const boss = `<img class="boss" src="${IMG.commander}" alt="사령관">`; // 말풍선 앞 사령관 얼굴
 
 const app = document.getElementById('app');
 let st = null;
@@ -208,7 +209,7 @@ function viewReform() {
   return `<section class="center">
     <h1 class="g">📢 지구 AI 대개편!</h1>
     <img class="story-img" src="${IMG.reform}" alt="번개 치는 AI 서버 타워 앞에서 당황한 외계인">
-    <div class="bubble">🫡 비상! 지구 AI의 채점 방식이 <b>v${esc(f.from)}.x → v${esc(f.to)}.x</b>로 바뀌었다.<br>
+    <div class="bubble">${boss} 비상! 지구 AI의 채점 방식이 <b>v${esc(f.from)}.x → v${esc(f.to)}.x</b>로 바뀌었다.<br>
       예전 점수와 새 점수는 비교할 수 없다. 그래서 보유 주식은 전부 <b>지난 챕터 마지막 주가</b>로 강제 정산했다.<br>
       땅과 현금은 그대로다. <b>챕터 ${f.chapter}</b> 시작!</div>
     ${f.rows.length ? `<table>${f.rows.map((x) => `<tr><td>${esc(x.name)}</td><td>${x.qty > 0 ? x.qty : `공매도 ${-x.qty}`}주 × ${x.price.toLocaleString()}</td>
@@ -347,8 +348,8 @@ function viewReport() {
     ${r.rows.filter((x) => x.div).map((x) => `<p>💰 배당: ${esc(x.name)} ${x.r1}위 × ${x.qty}주 <b class="g">+${won(x.div)}</b></p>`).join('')}
     ${r.rent ? `<p>🏠 땅 임대료: 지구 ${st.land}% +<b class="g" ${cnt(r.rent)}>${won(r.rent)}</b></p>` : ''}
     ${r.vault ? `<div class="bubble">🛸 우주선 금고 발동! 파산 직전에 비상금이 나와 총자산이 ${won(CONFIG.vaultCash)}이 됐다. 다음은 없다…</div>` : ''}
-    <div class="bubble">🫡 ${r.missionOk ? `임무 성공! 보너스 <b ${cnt(r.missionCash)}>${won(r.missionCash)}</b> 지급.` : '임무 실패. 본부가 실망하고 있다…'}</div>
-    ${tutorial ? `<div class="bubble">🫡 연습 끝! 이렇게 AI 순위가 바뀌면 주가가 따라 움직인다.<br>이제 진짜다. 연습에서 쓴 돈은 잊어라. 자금 ${won(CONFIG.startCash)}으로 새로 시작한다.</div>
+    <div class="bubble">${boss} ${r.missionOk ? `임무 성공! 보너스 <b ${cnt(r.missionCash)}>${won(r.missionCash)}</b> 지급.` : '임무 실패. 본부가 실망하고 있다…'}</div>
+    ${tutorial ? `<div class="bubble">${boss} 연습 끝! 이렇게 AI 순위가 바뀌면 주가가 따라 움직인다.<br>이제 진짜다. 연습에서 쓴 돈은 잊어라. 자금 ${won(CONFIG.startCash)}으로 새로 시작한다.</div>
     <button class="big" data-act="skip">실전 시작 ≫</button>`
     : `<button class="big" data-act="${st.ending ? 'toEnding' : 'toMarket'}">${st.ending ? '결과 보기' : '다음 회차 시작'}</button>`}
   </section>${footer(r.week, r.version)}`;
@@ -384,7 +385,7 @@ function viewEnding() {
     <h1>${e.title}</h1>
     <div class="art">${art}</div>
     <p class="quote">"${e.text}"</p>
-    ${st.lastReport?.autoLand ? `<p class="dim">🫡 시즌 종료. 남은 주식·현금으로 본부가 땅 ${st.lastReport.autoLand}%를 자동으로 샀다.</p>` : ''}
+    ${st.lastReport?.autoLand ? `<p class="dim">${boss} 시즌 종료. 남은 주식·현금으로 본부가 땅 ${st.lastReport.autoLand}%를 자동으로 샀다.</p>` : ''}
     <p>지구 매입률 <b class="g">${st.land}%</b> · 수익률 <b>${ret.toFixed(1)}%</b> · 라이벌 ${st.rival.land}%</p>
     <button class="big" data-act="share">결과 공유하기</button>
     <button data-act="restart">다시 하기</button>

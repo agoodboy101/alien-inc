@@ -255,3 +255,5 @@ td .ico { width: 26px; height: 26px; }
   .skip { right: 56px; }
   .snap-badge { left: 8px; bottom: 88px; }
 }
+/* 말풍선 앞 사령관 얼굴 (commander.webp 위쪽만 동그랗게) */
+.boss { width: 2.6em; height: 2.6em; object-fit: cover; object-position: top; vertical-align: middle; margin-right: 6px; border-radius: 50%; border: 2px solid #000; background: var(--panel2); }
