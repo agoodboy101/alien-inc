@@ -31,7 +31,7 @@ const week = () => market().weeks[st.turn];
 // ── 공통 하단: 출처 표시 (심사 필수) ──
 const footer = (wk = week(), ver = market().versions?.[st.turn]) => `
   <footer>측정 주: ${esc(wk ?? '-')} (방법론 v${esc(ver ?? '-')}) · 과거 회차 데이터 · 게임 주가 = GenRank 점수 × ${CONFIG.priceScale}
-  | Source: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a>
+  | 출처: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a> (Source)
   | 각 상표는 해당 기업 소유이며 본 게임 및 GenRank.com과 제휴 관계가 없습니다.${IS_MOCK ? ' <b class="mock">MOCK 데이터</b>' : ''}</footer>`;
 
 // ── 화면들 ──
@@ -341,7 +341,7 @@ function viewEnding() {
 // ── 그리기 ──
 function render() {
   const views = { title: viewTitle, story: () => viewStory(), storyEnd: () => viewStory(true), briefing: viewBriefing, market: viewMarket, report: viewReport, reform: viewReform, reveal: viewReveal, ending: viewEnding };
-  if (screen === 'loading') app.innerHTML = `<section class="center"><p>${error ? `⚠️ ${esc(error)}` : '📡 지구 AI 도청 장치 연결 중...'}</p></section>`;
+  if (screen === 'loading') app.innerHTML = `<section class="center"><p>${error ? `⚠️ ${esc(error)}` : '📡 지구 AI 도청 장치 연결 중...'}</p></section><footer>측정 주: 불러오는 중 · 출처: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a></footer>`;
   app.className = tutorial ? 'tuto' : '';
   if (screen !== 'loading') app.innerHTML = views[screen]() + (tutorial || screen === 'briefing' ? '<button class="skip" data-act="skip">튜토리얼 건너뛰기 ✕</button>' : '')
     + `<button class="mute" data-act="mute" aria-label="효과음 켜기/끄기">${muted ? '🔇' : '🔊'}</button>`;
