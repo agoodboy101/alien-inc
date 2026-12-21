@@ -6,3 +6,4 @@ dist
 !.env.mock
 docs/genrank-api.md
 docs/genrank-openapi.json
+.vite
