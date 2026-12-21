@@ -369,9 +369,11 @@ const ENDINGS = {
   cat: { hint: '지구 최강의 생명체에게 계속 잘 보이면…', title: '고양이 행성', art: pic('ending-cat', '왕좌에 앉은 고양이에게 생선 요리를 바치는 외계인', '…집사 1호입니다'), text: '츄르를 세 번 바쳤다. 이제 지구의 진짜 주인은 고양이다. 나는 집사가 되었다.' },
 };
 
+const endRet = () => pct(G.assets(st) + st.landSpent, CONFIG.startCash); // 수익률 (땅에 쓴 돈도 자산으로 침)
+
 function viewEnding() {
   const e = ENDINGS[st.ending];
-  const ret = pct(G.assets(st) + st.landSpent, CONFIG.startCash);
+  const ret = endRet();
   const intro = !st.endingSeen; // 공유 토스트로 다시 그려도 연출은 한 번만
   st.endingSeen = true;
   const show = intro && st.ending === 'conquer'; // 진엔딩 등장 연출: 계약서 → 카메라 줌아웃 → 제목 → 동전 비 (클릭하면 건너뜀)
@@ -387,6 +389,36 @@ function viewEnding() {
     <button class="big" data-act="share">결과 공유하기</button>
     <button data-act="restart">다시 하기</button>
   </section>${footer()}`;
+}
+
+// ── 공유 카드: 엔딩 그림 + 결과 + 출처(GenRank)를 1080×1350 PNG 한 장으로 ──
+async function shareCard() {
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), e = ENDINGS[st.ending], F = "'Galmuri11', monospace";
+  await document.fonts.load(`bold 40px ${F}`).catch(() => {});
+  const img = new Image(); img.src = st.ending === 'conquer' ? conquerImg : IMG['ending-' + st.ending]; await img.decode();
+  const text = (t, y, size, color, { bold = true, outline = 0 } = {}) => {
+    x.font = `${bold ? 'bold ' : ''}${size}px ${F}`; x.textAlign = 'center';
+    if (outline) { x.lineWidth = outline; x.strokeStyle = '#000'; x.strokeText(t, W / 2, y); }
+    x.fillStyle = color; x.fillText(t, W / 2, y);
+  };
+  const wrap = (t, max) => { const out = []; let line = ''; for (const ch of t) { if (x.measureText(line + ch).width > max) { out.push(line); line = ''; } line += ch; } return [...out, line]; };
+  x.fillStyle = '#070d26'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#ffffff22'; for (let i = 0; i < 90; i++) x.fillRect((i * 397) % W, (i * 233) % H, 3, 3); // 별
+  text('에일리언 주식회사', 88, 52, '#6be35a', { outline: 8 });
+  const iw = 1000, ih = Math.min(640, Math.round(iw * img.height / img.width)), sh = img.width * ih / iw; // 너무 길면 가운데만
+  x.fillStyle = '#000'; x.fillRect(34, 124, iw + 12, ih + 12);
+  x.drawImage(img, 0, (img.height - sh) / 2, img.width, sh, 40, 130, iw, ih);
+  let y = 130 + ih + 110;
+  text(e.title, y, 76, '#ffd84d', { outline: 10 });
+  x.font = `32px ${F}`; for (const l of wrap(`"${e.text}"`, 940).slice(0, 3)) { y += 58; text(l, y, 32, '#e8ecff', { bold: false }); }
+  y += 90; text(`지구 매입률 ${st.land}%  ·  수익률 ${endRet().toFixed(1)}%`, y, 44, '#6be35a', { outline: 6 });
+  text('▶ 너도 지구를 사볼래?', y + 110, 36, '#ffd84d', { bold: false });
+  x.fillStyle = '#2f4f9a'; x.fillRect(0, H - 150, W, 4);
+  text(`데이터: GenRank.com · 측정 주 ${week() ?? '-'} · 과거 회차 데이터${IS_MOCK ? ' · MOCK' : ''}`, H - 100, 26, '#8b95c9', { bold: false });
+  text('각 상표는 해당 기업 소유이며 본 게임 및 GenRank.com과 제휴 관계가 없습니다.', H - 62, 22, '#8b95c9', { bold: false });
+  text(location.host, H - 24, 24, '#e8ecff', { bold: false });
+  return new Promise((ok) => c.toBlob(ok, 'image/png'));
 }
 
 // ── 그리기 ──
@@ -562,8 +594,15 @@ app.addEventListener('click', (e) => {
   else if (act === 'toReport') { clearTimeout(revealTimer); screen = 'report'; }
   else if (act === 'share') {
     const text = `👽 에일리언 주식회사에서 지구의 ${st.land}%를 샀다! (${ENDINGS[st.ending].title})`;
-    if (navigator.share) navigator.share({ text, url: location.href }).catch(() => {});
-    else navigator.clipboard?.writeText(`${text} ${location.href}`).then(() => say('결과가 복사됐어!'));
+    shareCard().then((blob) => {
+      const file = new File([blob], 'alien-inc.png', { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file], text, url: location.href }).catch(() => {});
+      // 파일 공유가 안 되는 브라우저(PC 등): 카드는 내려받고, 글+링크는 복사
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      navigator.clipboard?.writeText(`${text} ${location.href}`).catch(() => {});
+      say('결과 카드 저장 + 링크 복사 완료!');
+    }).catch(() => say('카드를 못 만들었어. 다시 눌러줘'));
     return;
   }
   else if (act === 'restart') { st = G.newGame(st.raw); screen = 'title'; }
