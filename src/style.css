@@ -154,3 +154,7 @@ td .ico { width: 26px; height: 26px; }
 @keyframes cheer { to { transform: translateY(-14px) rotate(-8deg) scale(1.1); } }
 @keyframes slump { to { transform: translateY(8px) rotate(14deg) scale(.9); } }
 @media (prefers-reduced-motion: reduce) { .report, .report * { animation: none !important; } }
+/* 업그레이드 상점 */
+.shop { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.shop button { display: flex; flex-direction: column; align-items: flex-start; font-size: 13px; padding: 6px 10px; }
+.shop button small { color: var(--dim); font-size: 11px; }

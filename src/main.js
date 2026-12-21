@@ -109,7 +109,7 @@ function intelPanel() {
     <p>남은 에너지: ${ico('hud-battery').repeat(st.energy) || '없음'}</p>
     <h4>📈 관측 기록 (무료)</h4>${chart(b)}
     <h3>${ico('hud-battery')} 추가 도청</h3>
-    <h4>AI별 추천 차이</h4>${u('ai') ? '<div id="aivotes" class="dim">AI 대화 도청 중...</div>' : lock('ai', 'AI별 추천')}
+    <h4>AI별 추천 차이</h4>${u('ai') ? '<div id="aivotes" class="dim">AI 대화 도청 중...</div>' : (st.upg.decoder ? '<div id="aivotes" class="dim" data-one>🔓 해독기 작동 중...</div>' : '') + lock('ai', 'AI별 추천')}
     <h4>지구 신문 해독</h4>${u('cite') ? `<div id="cites" class="dim">해독 중...</div>` : lock('cite', `AI 답변 속 근거 기사 (${esc(m.name)} 전체)`)}
   </aside>`;
 }
@@ -280,6 +280,7 @@ function viewMarket() {
         <b>${st.land}%</b>
         <button data-act="land">땅 1% 사기 (${won(G.myLandCost(st))})</button>
       </div>
+      <div class="shop"><small>🛒 업그레이드</small>${Object.entries(CONFIG.upgrades).map(([k, x]) => `<button data-act="upg" data-k="${k}" ${st.upg[k] ? 'disabled' : ''}>${x.name} <b>${st.upg[k] ? '보유' : won(x.cost)}</b><small>${esc(x.desc)}</small></button>`).join('')}</div>
       <button class="big next" data-act="next">다음 회차로 ≫</button>
     </div>
     ${eventPopup()}
@@ -305,6 +306,7 @@ function viewReport() {
     ${r.quizCash ? `<p>🔮 예측 보상 +<b class="g" ${cnt(r.quizCash)}>${won(r.quizCash)}</b></p>` : ''}
     ${r.rows.filter((x) => x.div).map((x) => `<p>💰 배당: ${esc(x.name)} ${x.r1}위 × ${x.qty}주 <b class="g">+${won(x.div)}</b></p>`).join('')}
     ${r.rent ? `<p>🏠 땅 임대료: 지구 ${st.land}% +<b class="g" ${cnt(r.rent)}>${won(r.rent)}</b></p>` : ''}
+    ${r.vault ? `<div class="bubble">🛸 우주선 금고 발동! 파산 직전에 비상금이 나와 총자산이 ${won(CONFIG.vaultCash)}이 됐다. 다음은 없다…</div>` : ''}
     <div class="bubble">🫡 ${r.missionOk ? `임무 성공! 보너스 <b ${cnt(r.missionCash)}>${won(r.missionCash)}</b> 지급.` : '임무 실패. 본부가 실망하고 있다…'}</div>
     ${tutorial ? `<div class="bubble">🫡 연습 끝! 이렇게 AI 순위가 바뀌면 주가가 따라 움직인다.<br>이제 진짜다. 연습에서 쓴 돈은 잊어라. 자금 ${won(CONFIG.startCash)}으로 새로 시작한다.</div>
     <button class="big" data-act="skip">실전 시작 ≫</button>`
@@ -348,7 +350,7 @@ function render() {
   if (screen !== 'loading') app.innerHTML = views[screen]() + (tutorial || screen === 'briefing' ? '<button class="skip" data-act="skip">튜토리얼 건너뛰기 ✕</button>' : '')
     + `<button class="mute" data-act="mute" aria-label="효과음 켜기/끄기">${muted ? '🔇' : '🔊'}</button>`;
   if (screen === 'market' && st.selected && st.unlocked[`${st.current}:cite`]) fillNews();
-  if (screen === 'market' && st.selected && st.unlocked[`${st.selected}:ai`]) fillAiVotes();
+  if (screen === 'market' && st.selected && (st.unlocked[`${st.selected}:ai`] || st.upg.decoder)) fillAiVotes();
   if (screen === 'ending' && document.querySelector('.contract')) countUp();
 }
 
@@ -374,6 +376,11 @@ async function fillAiVotes() {
     const votes = G.aiVotes(qs, id, wk);
     box.className = ''; // 로딩 중 흐린 글씨 해제
     if (!votes.length) { box.textContent = '이 회차는 AI 대화가 잡히지 않아'; return; }
+    if (box.hasAttribute('data-one')) { // 해독기: ChatGPT 한 곳만 무료로
+      const v = votes.find((x) => x.model.startsWith('openai/')) || votes[0];
+      box.innerHTML = `<p>🔓 해독기: <b>${esc(AI_NAME[v.model] || v.model.split('/').pop())}</b>는 질문 ${v.asked}개 중 <b class="${v.hit ? 'g' : 'r'}">${v.hit}개</b>에서 추천${v.avgRank ? ` (평균 ${v.avgRank.toFixed(1)}위)` : ''}</p>`;
+      return;
+    }
     const m = market(), pw = m.weeks[st.turn - 1]; // 지난 회차, 방법론 메이저 버전이 같을 때만 비교 (규칙 8)
     const prev = pw && G.major(m.versions?.[st.turn - 1]) === G.major(m.versions?.[st.turn]) ? G.aiVotes(qs, id, pw) : [];
     const tr = G.aiTrend(prev, votes), nm = (x) => esc(AI_NAME[x] || x.split('/').pop());
@@ -434,7 +441,7 @@ app.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
   if (!el) return;
   const act = el.dataset.act, prev = screen;
-  if (!['buy', 'sell', 'unlock', 'land', 'endSkip'].includes(act)) sfx('click'); // 이 다섯은 아래에서 결과에 맞는 소리
+  if (!['buy', 'sell', 'unlock', 'land', 'endSkip', 'upg'].includes(act)) sfx('click'); // 이 다섯은 아래에서 결과에 맞는 소리
   if (act === 'mute') { const off = toggleMute(); el.textContent = off ? '🔇' : '🔊'; bgm(!off && screen !== 'ending'); return; } // 다시 그리지 않음 (엔딩 연출 보호)
   bgm(prev !== 'ending'); // 첫 클릭에 음악 시작 (브라우저가 그 전엔 소리를 막음), 엔딩에선 팡파르만
   if (act === 'start') screen = 'story';
@@ -455,6 +462,7 @@ app.addEventListener('click', (e) => {
     return say(err || (act === 'buy' ? '매수 완료' : '매도 완료'));
   }
   else if (act === 'pick') G.pick(st, Number(el.dataset.i), el.dataset.v);
+  else if (act === 'upg') { const err = G.buyUpgrade(st, el.dataset.k); sfx(err ? 'error' : 'land'); return say(err || `${CONFIG.upgrades[el.dataset.k].name} 장착!`); }
   else if (act === 'land') {
     const msg = G.buyLand(st);
     if (st.ending !== 'conquer') { sfx(msg ? 'error' : 'land'); return say(msg || '지구 1% 매입!'); }

@@ -63,7 +63,7 @@ function enterChapter(st, i) {
     return { ...m, weeks: keep, versions: ix.map((j) => m.versions?.[j] ?? null), methodology: block.v,
       brands: m.brands.map((b) => ({ ...b, scores: ix.map((j) => b.scores[j]), ranks: ix.map((j) => b.ranks?.[j] ?? null) })) };
   });
-  Object.assign(st, { chapter: i, start, turn: start, totalTurns: turns, energy: CONFIG.energyPerTurn, unlocked: {}, selected: null });
+  Object.assign(st, { chapter: i, start, turn: start, totalTurns: turns, energy: energyMax(st), unlocked: {}, selected: null });
   st.mission = makeMission(st);
   st.quiz = makeQuiz(st);
 }
@@ -79,7 +79,7 @@ export function newGame(raw) {
   if (!chapters.length) throw new Error('같은 방법론 버전의 회차 데이터가 부족함 (최소 2회차 필요)');
   const st = {
     raw, chapters,
-    cash: CONFIG.startCash, pos: {}, land: 0, landSpent: 0,
+    cash: CONFIG.startCash, pos: {}, land: 0, landSpent: 0, upg: {}, // upg = 산 업그레이드
     mods: {}, pending: {}, event: null, deck: [], // 이벤트 카드 효과 (이번 턴 / 다음 턴)
     rival: { cash: CONFIG.startCash, pos: {}, land: 0 },
     lastReport: null, ending: null,
@@ -147,6 +147,18 @@ export function buyLand(st) {
 }
 
 // ── 도청 ──────────────────────────────────────────
+// ── 업그레이드 상점: 한 번씩만 산다 (금고는 쓰면 다시 살 수 있음) ──
+const energyMax = (st) => CONFIG.energyPerTurn + (st.upg?.antenna ? 1 : 0);
+export function buyUpgrade(st, k) {
+  const u = CONFIG.upgrades[k];
+  if (!u) return '그런 물건은 없어';
+  if (st.upg[k]) return '이미 갖고 있어';
+  if (st.cash < u.cost) return '현금이 부족해';
+  st.cash -= u.cost; st.upg[k] = true;
+  if (k === 'antenna') st.energy += 1; // 산 회차부터 바로 +1
+  return null;
+}
+
 export function unlock(st, id, kind) {
   const k = `${id}:${kind}`;
   if (st.unlocked[k]) return null;
@@ -360,13 +372,14 @@ export function nextTurn(st) {
   st.lastReport = report;
 
   rivalAct(st);
-  st.energy = CONFIG.energyPerTurn;
+  st.energy = energyMax(st);
   st.unlocked = {};
   st.mission = makeMission(st);
   st.quiz = makeQuiz(st);
   st.mods = st.pending; st.pending = {};
   st.event = drawCard(st);
 
+  if (assets(st) <= 0 && st.upg.vault) { st.upg.vault = false; st.cash += CONFIG.vaultCash - assets(st); report.vault = true; } // 우주선 금고: 파산 1번 막고 총자산을 비상금만큼으로
   if (assets(st) <= 0) st.ending = 'bankrupt';
   else if (st.rival.land >= 100) st.ending = 'rival';
   else if (st.turn >= st.start + st.totalTurns) {

@@ -29,6 +29,13 @@ export const CONFIG = {
   predictReward: 500,      // 예측 문제 정답 1개당 보상
   dividend: [30, 20, 10],  // 보유 브랜드가 TOP3일 때 1주당 배당 (1위, 2위, 3위)
   landRent: 10,            // 지구 1%당 매 턴 임대료
+  // 업그레이드 상점 (한 번씩만 구매). 땅 1% = landBaseCost 라서 가격 ÷ 300 = 땅 몇 % 를 포기하는지
+  upgrades: {
+    antenna: { name: '📡 도청 장치 강화', desc: '매 회차 에너지 +1', cost: 1500 },
+    decoder: { name: '🔓 해독기', desc: 'ChatGPT 추천은 에너지 없이 항상 공개', cost: 1200 },
+    vault: { name: '🛸 우주선 금고', desc: '파산 1번 막고 비상금 지급', cost: 1000 },
+  },
+  vaultCash: 2000,         // 우주선 금고가 파산을 막으면 총자산이 이 금액이 됨
   // 이벤트 카드 숫자 (카드 내용은 src/events.js)
   events: {
     supply: 1500,          // 본부 보급선 현금

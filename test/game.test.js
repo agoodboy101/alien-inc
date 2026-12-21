@@ -189,6 +189,21 @@ console.log('A 정산 예시:', `${row.name} ${row.r0}위→${row.r1}위, 점수
   assert.equal(G.aiCalm([{ asked: 3, hit: 1 }]), false);
   console.log('AI별 추천 OK');
 }
+// 업그레이드 상점
+{
+  const u = G.newGame(st.raw), cost = CONFIG.upgrades.antenna.cost;
+  u.cash = cost + 10;
+  assert.equal(G.buyUpgrade(u, 'antenna'), null);
+  assert.equal(u.cash, 10); assert.equal(u.energy, CONFIG.energyPerTurn + 1); // 산 회차부터 +1
+  assert.equal(G.buyUpgrade(u, 'antenna'), '이미 갖고 있어');
+  assert.equal(G.buyUpgrade(u, 'vault'), '현금이 부족해');
+  G.nextTurn(u); assert.equal(u.energy, CONFIG.energyPerTurn + 1); // 다음 회차에도 +1
+  // 금고: 파산 1번 막기
+  const v = G.newGame(st.raw); v.upg.vault = true; v.cash = -1e9;
+  G.nextTurn(v); assert.equal(v.ending, null); assert.equal(v.lastReport.vault, true); assert.equal(v.upg.vault, false); assert.equal(G.assets(v), CONFIG.vaultCash);
+  v.cash = -1e9; G.nextTurn(v); assert.equal(v.ending, 'bankrupt'); // 두 번째는 못 막음
+  console.log('업그레이드 OK');
+}
 // 시즌 끝까지
 while (!st.ending) G.nextTurn(st);
 console.log('엔딩:', st.ending, '· 현금', st.cash);
