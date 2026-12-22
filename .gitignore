@@ -7,3 +7,5 @@ dist
 docs/genrank-api.md
 docs/genrank-openapi.json
 .vite
+
+video/
