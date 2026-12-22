@@ -63,6 +63,7 @@ D. 챕터제로 시즌 늘리기 ✅
 
 ## Git
 - 기능 하나 끝날 때마다 커밋. GitHub 푸시는 개발자가 요청할 때만
+- master 푸시 = Vercel 자동 배포 (2026-12-22 GitHub 연결, 사이트 https://alien-inc-game.vercel.app). 푸시 전 `npm run build` 통과 확인, 개발자가 GitHub 웹에서 직접 고치기도 하니 먼저 fetch 해서 합친다
 - 커밋 이메일은 GitHub 비공개 주소(이 저장소 `git config user.email`). 개인 이메일 금지
 - `.env`, `.env.local`, `docs/genrank-api.md`, `docs/genrank-openapi.json`, `.vite` 는 .gitignore
 
@@ -84,17 +85,25 @@ D. 챕터제로 시즌 늘리기 ✅
 - 엔딩 도감: 타이틀, localStorage alien-endings. 엔딩 그림은 10개 모두 전용 (`assets/ending-*.webp`, main.js pic: 그림 + 외계인 한마디 말풍선)
 - 테스트: npm run mock 후 주소 끝에 ?ending=wolf (mock 전용)
 
+## 완료: 2026-12-22~23 공모전 심사 기준(24개 조건) 대응
+- 검색 노출: `scripts/prerender.js` 정적 페이지 53개(/market·/brand·/question), 첫 HTML 본문·메타, robots.txt, sitemap.xml. 페이지별 공유 그림 `scripts/og.js` (public/og/*.jpg)
+- GenRank 링크: `data.js` genrankUrl (c=카테고리 key, e=브랜드 slug, q=질문 slug, API 응답 인용 링크에서 확인). 정적 페이지·표지 이번 주 발견·엔딩에만. 시즌 진행 중 화면엔 안 담 (GenRank 페이지는 최신 데이터 → 규칙 7)
+- 디자인: 화면 이모지 아이콘 제거(픽셀 아이콘 ico()·CSS 색 점 .dot·글자), 파랑 그라데이션·글로우 정리. 새 화면에도 이모지 아이콘 쓰지 않는다
+- 표지: `game.js` weeklyFinds "이번 주 발견"(최대 상승·하락·1위 연속 + 근거), 챌린지 달력 알림(.ics, 찍은 회차 + 8일), 사용자·여는 순간 한 줄, "스토리 건너뛰고 바로 시작"
+- 호출 한도 확인: 참가 키 분당 30·하루 1,000·월 10,000 (헤더 X-Quota-Remaining=KST 하루, X-Quota-Month-Remaining=KST 월). 일요일(심사 기간 1/17 포함)은 기본 하루 100 → 넘치면 스냅샷 모드
+- 현황 표: docs/contest-rules.md 10장
+
 ## 남은 작업 (우선순위 순)
 1. ~~citations 응답 모양 맞추기~~ ✅ → 2026-12-21 신문 해독을 `/questions/{slug}/results?week=` 로 교체, citations 는 이제 안 씀 (API_NOTES.md)
    - 추천 수 + AI 한마디(칭찬 문장만: `game.js` quote 의 PRAISE/BAD 단어 목록, 비교 문장 제외, 없으면 안 보임) + 그 답변들이 인용한 기사
    - 호출: 시장·회차마다 처음 열 때 질문 수(3)번, 하루 캐시
 2. ~~AI별 차이~~ ✅ 2026-12-21: `/questions/{slug}/history` 로 회차별 AI별 추천 표시. matrix 는 최근 4주 합계뿐이라 안 씀
-   - 📡 AI 동향(지난 회차 대비 더/덜 추천한 AI) + 🟢/🟡 의견 일치 한 줄 (`aiTrend`, `aiCalm`, 기준 `config.aiCalmRate` 0.6)
+   - AI 동향(지난 회차 대비 더/덜 추천한 AI) + 의견 일치/분분 한 줄(색 점) (`aiTrend`, `aiCalm`, 기준 `config.aiCalmRate` 0.6)
    - 실제 데이터 검사(2026-12-21, 표본 135): 동향 적중 55%(카페 70%, 외식 47%, AI 38%) → 화면에 "힌트일 뿐" 표시. 의견 일치 줄은 카페·AI 둘 다 맞음(변동폭 5.1 vs 7.8)
 3. ~~밸런스 조정~~ ✅ 2026-12-20, 패치 2026-12-22: 목표 50%→80%, 땅값 300→260 (50% 때는 거의 다 부분 정복). `node test/balance.js` 로 다시 확인. 시즌 끝엔 남은 돈으로 땅 자동 매입
 4. ~~픽셀 그림~~ ✅ 2026-12-22: 엔딩 10개·대개편·긴급 보고 카드(`ev-{카드 id}`)·표지(`title-key`, 로고 아래 큰 그림)·UFO(`ufo`)·외계인 얼굴(`alien-head`, 로고 아이콘) 전부 `assets/` 에 있음
 5. ~~진엔딩 연출~~ ✅ 2026-12-21: 계약서(0→매입률, 체결 도장) → 얼굴에서 줌아웃 → 제목 쾅+흔들림 → 동전 비, 군중 절하기 반복, 클릭하면 건너뜀 (`main.js` viewEnding, `style.css` 진엔딩 등장). 땅 100% 사는 순간 바로 엔딩
-6. 제출 준비: (README 그림 도구 ✅ Gemini·ChatGPT) GitHub 푸시 + Vercel 배포(환경변수 GENRANK_API_KEY), 배포판에서 한 판 끝까지 확인, 실제 폰 확인
+6. 제출 준비: README·푸시·Vercel 자동 배포·배포판 한 판 끝까지 확인 ✅. 남은 것: **저장소 Public 전환(개발자)**, **데모 영상(예선 필수, GenRank.com·API 언급)**, 실제 폰 확인, 1차 제출 후 점수·이유 보고 수정. 마감 직전(1/10쯤) `npm run snapshot` → 공유 그림 다시 찍기 → 푸시
 7. 튜토리얼 다듬기, 안 쓰는 코드 정리 (공유 카드 ✅ main.js shareCard: 1080×1350 PNG, 폰은 공유창·PC는 저장+링크 복사)
 8. 시간 남으면: 예측 연속 정답 콤보(2연속 ×1.5, 3연속 ×2), 지구 문화 도감(실제 브랜드 비방 금지), 지역별 땅 + 지도 색칠
 
