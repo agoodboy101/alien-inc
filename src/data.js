@@ -57,7 +57,7 @@ export function normalizeHistory(raw) {
 }
 
 // GenRank.com 페이지 주소: c=카테고리 key, e=브랜드 slug, q=질문 slug (API 응답의 인용 링크에서 확인한 규칙, 2026-12-22)
-// 페이지는 항상 최신 데이터라 시즌 진행 중 화면에는 달지 않는다 (규칙 7). 측정 주 지정 주소는 확인 안 됨
+// 페이지는 항상 최신 데이터라 시즌 진행 중 화면에서는 "최신 순위 · 스포일러 주의" 표시와 함께 단다 (main.js grLive). 측정 주 지정 주소는 확인 안 됨
 export const genrankUrl = (kind, id) => (id ? `https://www.genrank.com/ko-kr/${kind}/${encodeURIComponent(id)}` : null);
 
 // 질문 주간 기록 → [{week, entity, model, mentioned, rank}]
@@ -119,7 +119,7 @@ export function loadAiAnswers(market) {
   return (aiCache[k] ||= (async () => {
     if (IS_MOCK) return mockAiAnswers(market);
     const out = [];
-    for (const q of await loadQuestions(market)) out.push({ text: q.text, points: normalizeQuestionHistory(await call(`/questions/${q.slug}/history`, { weeks: 26 })) });
+    for (const q of await loadQuestions(market)) out.push({ text: q.text, slug: q.slug, points: normalizeQuestionHistory(await call(`/questions/${q.slug}/history`, { weeks: 26 })) });
     return out;
   })().catch((e) => { delete aiCache[k]; throw e; })); // 실패하면 다음에 다시 시도
 }

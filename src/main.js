@@ -68,6 +68,9 @@ function challengeBox() {
 
 // GenRank 페이지 링크 (최신 데이터 화면에만, mock 은 주소가 없으니 생략)
 const gr = (kind, id, text = 'GenRank↗') => { const u = !IS_MOCK && genrankUrl(kind, id); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${text}</a>` : ''; };
+// 시즌 진행 중 화면용: GenRank 페이지는 최신 데이터라 과거 회차를 플레이할 땐 앞으로의 순위가 보일 수 있음 → 표시를 붙인다
+const SPOIL = '<small class="spoil">최신 순위 · 스포일러 주의</small>';
+const grLive = (kind, id, text) => { const a = gr(kind, id, text); return a && `${a} ${SPOIL}`; };
 // 이번 주 발견: 최신 회차 실제 데이터로 만든 사실 + 근거 숫자 (game.js weeklyFinds)
 function findsBox() {
   const f = G.weeklyFinds(st.raw);
@@ -167,7 +170,7 @@ function intelPanel() {
   const m = market();
   return `<aside class="panel"><h3>${ico('hud-headset')} 도청 장치</h3><p><b>${esc(b.name)}</b></p>
     <p>남은 에너지: ${ico('hud-battery').repeat(st.energy) || '없음'}</p>
-    <h4>관측 기록 (무료)</h4>${chart(b)}
+    <h4>관측 기록 (무료)</h4>${chart(b)}${grLive('e', b.slug, `GenRank에서 ${esc(b.name)} 순위 보기↗`)}
     <h3>${ico('hud-battery')} 추가 도청</h3>
     ${u('ai') ? '<h4>도청 종합 신호</h4><div id="signal" class="dim">신호 분석 중...</div>' : ''}
     <h4>AI별 추천 차이</h4>${u('ai') ? '<div id="aivotes" class="dim">AI 대화 도청 중...</div>' : (st.upg.decoder ? '<div id="aivotes" class="dim" data-one>해독기 작동 중...</div>' : '') + lock('ai', 'AI별 추천')}
@@ -314,13 +317,13 @@ function viewMarket() {
       </aside>
       <main class="panel">
         <nav>${st.markets.map((x) => `<button class="tab ${x.key === st.current ? 'on' : ''}" data-act="tab" data-key="${esc(x.key)}">${ico(x.img)} <span class="tab-full">${esc(x.name)}</span><span class="tab-short">${esc(x.short ?? x.name)}</span></button>`).join('')}</nav>
-        <p class="dim">주가 = AI 추천 점수 × ${CONFIG.priceScale}. AI가 더 많이 추천할수록 오른다.</p>
+        <p class="dim">주가 = AI 추천 점수 × ${CONFIG.priceScale}. AI가 더 많이 추천할수록 오른다. ${grLive('c', st.current, `GenRank에서 ${esc(market().name)} 순위 보기↗`)}</p>
         <table class="mkt">
           <tr><th>순위</th><th>브랜드</th><th>점수</th><th>주가</th><th>전 회차 대비</th><th>보유</th></tr>
           ${rows.map((b) => {
             const p = G.priceAt(b, st.turn), d = pct(p, prev(b)), q = G.qtyOf(st, m.key, b.id);
             return `<tr class="${st.selected === b.id ? 'sel' : ''}" data-act="select" data-id="${esc(b.id)}">
-              <td>${rk(b.ranks?.[st.turn])}</td><td title="${esc(b.name)}">${ico(m.img)} ${esc(b.name)} ${riskBadge(m.key, b.id)}</td><td>${b.scores[st.turn]}</td><td>${p.toLocaleString()}</td>
+              <td>${rk(b.ranks?.[st.turn])}</td><td title="${esc(b.name)}">${ico(m.img)} ${esc(b.name)} ${gr('e', b.slug, '↗')} ${riskBadge(m.key, b.id)}</td><td>${b.scores[st.turn]}</td><td>${p.toLocaleString()}</td>
               <td class="${d > 0 ? 'g' : d < 0 ? 'r' : ''}">${d > 0 ? '▲' : d < 0 ? '▼' : '-'} ${Math.abs(d).toFixed(1)}%</td>
               <td>${q || ''}</td></tr>`;
           }).join('')}
@@ -357,12 +360,13 @@ function viewReport() {
   const mood = r.total >= CONFIG.boomPnl ? 'boom' : r.total <= -CONFIG.boomPnl ? 'crash' : '';
   return `<section class="center report ${mood}">
     <h2>${tutorial ? '연습' : `${r.no}회차`} 정산 (${esc(r.week)})</h2>
-    ${r.rows.length ? `<table>${r.rows.map((x) => `<tr><td><b>${esc(x.name)}</b> ${rk(x.r0)}→${rk(x.r1)},
+    ${r.rows.length ? `<table>${r.rows.map((x) => `<tr><td><b>${esc(x.name)}</b> ${gr('e', x.slug, '↗')} ${rk(x.r0)}→${rk(x.r1)},
       점수 ${x.s0}→${x.s1 ?? '집계 밖'}${x.s1 != null ? ` (${signed(x.s1 - x.s0)})` : ''} → 주가 ${signed(x.p1 - x.p0)}
       × ${x.qty > 0 ? x.qty : `공매도 ${-x.qty}`}주</td><td class="${x.pnl >= 0 ? 'g' : 'r'}">${won(x.pnl)}</td></tr>`).join('')}</table>` : '<p class="dim">보유 종목이 없었다.</p>'}
     ${mood ? `<div class="react"><img src="${IMG.alien}" alt=""><span>${mood === 'boom' ? '꺄오! 지구 AI가 내 편이다!!' : '으아… 우주선 할부금이…'}</span></div>` : ''}
     <p>주식 손익 <b class="${r.total >= 0 ? 'g' : 'r'}" ${cnt(r.total)}>${won(r.total)}</b></p>
-    ${r.news?.length ? `<div class="breaking"><h3>지구 AI 속보</h3>${r.news.map((n) => `<p class="news-${n.kind}">${NEWS[n.kind]} <b>${esc(n.name)}</b> <span class="dim">${esc(n.market)}</span> ${rk(n.r0)} → <b>${rk(n.r1)}</b>${n.held ? ' <b class="g">· 내 종목!</b>' : ''}</p>`).join('')}</div>` : ''}
+    ${(r.rows.length || r.news?.length) && gr('c', st.current) ? `<p class="dim">↗ = 해당 GenRank.com 페이지 ${SPOIL}</p>` : ''}
+    ${r.news?.length ? `<div class="breaking"><h3>지구 AI 속보</h3>${r.news.map((n) => `<p class="news-${n.kind}">${NEWS[n.kind]} <b>${esc(n.name)}</b> ${gr('e', n.slug, '↗')} <span class="dim">${esc(n.market)}</span> ${rk(n.r0)} → <b>${rk(n.r1)}</b>${n.held ? ' <b class="g">· 내 종목!</b>' : ''}</p>`).join('')}</div>` : ''}
     ${r.quiz.length ? `<h3>예측 결과</h3><table>${r.quiz.map((x) => {
       const name = (v) => x.choices.find(([c]) => c === v)?.[1] ?? '-';
       return `<tr><td>${esc(x.text)}</td><td>내 답: ${esc(name(x.pick))}</td><td>정답: ${esc(x.ans == null ? '없음' : name(x.ans))}</td>
@@ -500,7 +504,7 @@ async function fillAiVotes() {
       + `<p>${G.aiCalm(votes) ? '<i class="dot g"></i> 의견 일치: AI 대부분이 추천 → 잔잔한 편' : '<i class="dot y"></i> 의견 분분: 추천이 적거나 갈림 → 출렁일 수 있음'}</p>`
       + `<p class="dim">힌트일 뿐! AI가 마음을 바꿔도 점수는 반대로 갈 때가 있다</p>`
       + votes.map((v) => `<div class="bar"><span>${esc(AI_NAME[v.model] || v.model.split('/').pop())}</span><i style="width:${(v.hit / v.asked) * 100}%"></i><em>${v.avgRank ? `${v.avgRank.toFixed(1)}위` : '✕'}</em></div>`).join('')
-      + `<p class="dim">막대 = 질문 ${qs.length}개 중 추천한 비율 · 숫자 = 추천할 때 평균 순위<br>도청한 질문: "${esc(qs[0]?.text ?? '')}"${qs.length > 1 ? ` 외 ${qs.length - 1}개` : ''} · ${esc(wk)} 기준</p>`;
+      + `<p class="dim">막대 = 질문 ${qs.length}개 중 추천한 비율 · 숫자 = 추천할 때 평균 순위<br>도청한 질문: ${qs.map((q) => gr('q', q.slug, `"${esc(q.text)}"↗`) || `"${esc(q.text)}"`).join(', ')} · ${esc(wk)} 기준${gr('q', qs[0]?.slug) && ` ${SPOIL}`}</p>`;
   } catch (e) { const box = document.getElementById('aivotes'); if (box) box.textContent = '도청 실패: ' + e.message; }
 }
 
@@ -547,7 +551,7 @@ async function fillNews() {
       + quotes.map(([model, q]) => `<p class="quote-ai">"${esc(q)}" <span class="dim">— ${esc(AI_NAME[model] || model.split('/').pop())}</span></p>`).join('')
       + (news.articles.length ? '<p class="dim">이 추천의 근거로 인용된 기사</p>' + news.articles.slice(0, 3).map((c) => `<p><span class="dim">[${CITE_TYPE[c.type] || '기타'}]</span> ${esc(c.title)} <a href="${esc(c.url)}" target="_blank" rel="noopener" class="dim">원문↗</a>${c.n > 1 ? ` <span class="dim">· AI ${c.n}곳 인용</span>` : ''}</p>`).join('')
         : news.answers.length ? '<p class="dim">추천은 했지만 인용한 기사는 없다</p>' : '<p class="dim">이번 주 AI들은 이 브랜드를 추천하지 않았다</p>')
-      + `<p class="dim">${esc(m.name)} · ${esc(wk)} 기준 · 출처: GenRank.com</p>`;
+      + `<p class="dim">${esc(m.name)} · ${esc(wk)} 기준 · 출처: GenRank.com ${grLive('e', b.slug, `${esc(b.name)} 보기↗`)}</p>`;
   } catch (e) { const box = document.getElementById('cites'); if (box) box.textContent = '해독 실패: ' + e.message; }
 }
 

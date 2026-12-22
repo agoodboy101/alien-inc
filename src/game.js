@@ -385,7 +385,7 @@ export function breakingNews(st, t) {
   const N = CONFIG.news.topN, inTop = (r) => r != null && r <= N, out = [];
   for (const m of st.markets) for (const b of m.brands) {
     const r0 = b.ranks?.[t], r1 = b.ranks?.[t + 1], held = !!st.pos[posKey(m.key, b.id)];
-    const base = { market: m.name, name: b.name, r0, r1, held };
+    const base = { market: m.name, name: b.name, slug: b.slug, r0, r1, held };
     if (inTop(r1) && b.ranks.slice(0, t + 1).every((r) => !inTop(r))) out.push({ ...base, kind: 'new' });
     else if (inTop(r0) && !inTop(r1)) out.push({ ...base, kind: 'drop' });
     else if (r0 != null && r1 != null && r0 - r1 >= CONFIG.news.surge) out.push({ ...base, kind: 'surge' });
@@ -405,7 +405,7 @@ export function nextTurn(st) {
     // 정산 화면에서 '왜' 벌었는지 보여주려고 순위·점수 변화를 API 값 그대로 담는다
     const risk = riskAt(st, key, id); // 산 회차(t)의 위험도
     const div = q > 0 ? Math.round(q * (CONFIG.dividend[b.ranks?.[t + 1] - 1] ?? 0) * CONFIG.risk.dividendMul[risk]) : 0; // 다음 회차 TOP3면 배당 (공매도는 없음)
-    report.rows.push({ name: b.name, qty: q, p0, p1, pnl, div, risk, r0: b.ranks?.[t], r1: b.ranks?.[t + 1], s0: scoreAt(b, t), s1: b.scores[t + 1],
+    report.rows.push({ name: b.name, slug: b.slug, qty: q, p0, p1, pnl, div, risk, r0: b.ranks?.[t], r1: b.ranks?.[t + 1], s0: scoreAt(b, t), s1: b.scores[t + 1],
       hist: b.scores.slice(0, t + 2) }); // 개표 화면 차트용 (챕터가 바뀌어도 이 챕터 점수로 그리도록 복사)
     report.divCash = (report.divCash || 0) + div;
     report.byMarket[key] = (report.byMarket[key] || 0) + pnl;
