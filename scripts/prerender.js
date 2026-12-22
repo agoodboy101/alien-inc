@@ -46,6 +46,8 @@ function page(url, { title, desc, week, body }) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   ${head({ title, desc, url })}
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   ${styles}
 </head>
 <body>
