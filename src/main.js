@@ -97,7 +97,7 @@ function viewTitle() {
     <p class="intro">지구 AI들의 <b>실제 브랜드 추천 순위(GenRank)</b>로 하는 주식 게임</p>
     <p class="dim">매주 GenRank 새 순위가 나오는 날, 출근길 5분 동안 "이번 주엔 어느 브랜드가 AI 추천을 더 받을까?" 찍어 보는 직장인을 위한 게임</p>
     <p>무력은 실패했다. 이제 <b>돈으로 정복한다.</b></p>
-    <button class="big" data-act="skip">바로 시작</button>
+    <button class="big" data-act="toBriefing">바로 시작</button>
     <button data-act="start">스토리 보고 시작</button>
     <p class="press" aria-hidden="true">▶ PRESS START</p>
     ${findsBox()}
