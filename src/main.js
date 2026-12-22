@@ -625,7 +625,7 @@ app.addEventListener('click', (e) => {
   else if (act === 'endSkip') { el.classList.add('skip'); el.removeAttribute('data-act'); return; } // 연출 건너뛰기 (다시 그리지 않음)
   else if (act === 'toReport') { clearTimeout(revealTimer); screen = 'report'; }
   else if (act === 'share') {
-    const text = `👽 에일리언 주식회사에서 지구의 ${st.land}%를 샀다! (${ENDINGS[st.ending].title})`;
+    const text = `에일리언 주식회사에서 지구의 ${st.land}%를 샀다! (${ENDINGS[st.ending].title})`;
     shareCard().then((blob) => {
       const file = new File([blob], 'alien-inc.png', { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file], text, url: location.href }).catch(() => {});

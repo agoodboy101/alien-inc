@@ -53,7 +53,7 @@ function page(url, { title, desc, week, body }) {
 </head>
 <body>
 <main class="seo">
-  <nav><a href="/">👽 에일리언 주식회사</a> · <a href="/">게임 하러 가기 ▶</a></nav>
+  <nav><a href="/"><img class="ico" src="/favicon.png" alt=""> 에일리언 주식회사</a> · <a href="/">게임 하러 가기 ▶</a></nav>
   ${body}
   <p class="dim">${NOTE}</p>
 </main>
@@ -138,7 +138,7 @@ for (const m of markets) {
 const week = markets.map((m) => m.week).sort().at(-1);
 const desc = '지구 AI들의 실제 브랜드 추천 순위(GenRank)로 하는 픽셀 주식 게임. 외계인이 되어 AI 추천 점수로 주식을 사고팔아 지구 땅을 사들인다.';
 const intro = `<main class="seo">
-  <h1>👽 에일리언 주식회사</h1>
+  <h1><img class="ico" src="/favicon.png" alt=""> 에일리언 주식회사</h1>
   <p>${desc}</p>
   ${markets.map((m) => `<h2><a href="${m.url}">${esc(m.label)} AI 추천 순위</a></h2><p>${esc(m.week)} 측정: ${esc(top3(m))} ${gr('c', m.key)}</p>`).join('\n  ')}
   <p class="dim">${NOTE}</p>
