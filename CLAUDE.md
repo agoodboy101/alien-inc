@@ -98,6 +98,7 @@ D. 챕터제로 시즌 늘리기 ✅
 - 결과 다음 행동: 표지의 발견·보고서 브랜드마다 "다음 주에 오를까? 찍기"(main.js pickBtn → chPickId), 상자 끝 "투자해 보기 ▶"(브리핑·튜토리얼로), 챌린지 대기·결과 뒤에도 같은 버튼(개발 서버엔 파일 없어 안 보임, `npm run build` → `npx vite preview` 로 확인)
 
 ## 남은 작업 (우선순위 순)
+> **다음에 할 일은 `docs/next-steps.md` 를 먼저 본다** (2026-12-23 작성, 1차 채점 반영 계획)
 1. ~~citations 응답 모양 맞추기~~ ✅ → 2026-12-21 신문 해독을 `/questions/{slug}/results?week=` 로 교체, citations 는 이제 안 씀 (API_NOTES.md)
    - 추천 수 + AI 한마디(칭찬 문장만: `game.js` quote 의 PRAISE/BAD 단어 목록, 비교 문장 제외, 없으면 안 보임) + 그 답변들이 인용한 기사
    - 호출: 시장·회차마다 처음 열 때 질문 수(3)번, 하루 캐시
