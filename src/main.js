@@ -72,6 +72,13 @@ const gr = (kind, id, text = 'GenRank↗') => { const u = !IS_MOCK && genrankUrl
 const SPOIL = '<small class="spoil">최신 순위 · 스포일러 주의</small>';
 const grLive = (kind, id, text) => { const a = gr(kind, id, text); return a && `${a} ${SPOIL}`; };
 // 이번 주 발견: 최신 회차 실제 데이터로 만든 사실 + 근거 숫자 (game.js weeklyFinds)
+// 외계인 연구소 보고서: 빌드 때 스냅샷으로 만든 /report.json (새 API 호출 없음). 없으면(개발 서버 등) 상자를 안 그린다
+let lab = null;
+fetch('/report.json').then((r) => (r.ok ? r.json() : null)).then((x) => { lab = x; if (screen === 'title') render(); }).catch(() => {});
+function labBox() {
+  if (!lab?.facts?.length) return '';
+  return `<div class="challenge"><h3>${ico('hud-headset')} 외계인 연구소 보고서 (${esc(lab.week)} 측정까지)</h3><p class="dim">GenRank 점수 기록·AI별 추천 기록·AI 답변 속 출처를 엮어야 보이는 사실</p>${lab.facts.map((f) => `<p>${esc(f.text)}<br><span class="dim">근거: ${esc(f.why)}${f.url ? ` · <a href="${esc(f.url)}">브랜드 기록</a>` : ''} ${gr('e', f.slug)}</span></p>`).join('')}<p class="dim"><a href="/report/">보고서 페이지로↗</a> · 사실을 보여 줄 뿐 다음 회차를 보장하지 않습니다</p></div>`;
+}
 function findsBox() {
   const f = G.weeklyFinds(st.raw);
   if (!f.length) return '';
@@ -100,6 +107,7 @@ function viewTitle() {
     <button class="big" data-act="toBriefing">바로 시작</button>
     <button data-act="start">스토리 보고 시작</button>
     <p class="press" aria-hidden="true">▶ PRESS START</p>
+    ${labBox()}
     ${findsBox()}
     ${challengeBox()}
     ${dexBox()}
