@@ -161,6 +161,8 @@ td .ico { width: 26px; height: 26px; }
 /* 타이틀: 한 줄 소개 + 주간 챌린지 */
 .intro { color: var(--t); font-size: 18px; max-width: 520px; margin: -4px auto 12px; }
 .challenge { border: 2px solid var(--line); padding: 10px 16px; margin: 20px auto 0; max-width: 520px; }
+.challenge .mini { font-size: 13px; padding: 2px 8px; margin-left: 4px; vertical-align: middle; }
+.challenge .then { margin: 10px 0 0; }
 .challenge h3 { margin: 0 0 6px; }
 .challenge select { max-width: 100%; padding: 4px; font: inherit; }
 /* 좁은 화면: 출처 줄은 고정 해제(본문을 가리지 않게 맨 아래), 소리 버튼은 오른쪽 아래 */

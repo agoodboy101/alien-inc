@@ -55,11 +55,11 @@ function challengeBox() {
   const c = loadCh(), wk = G.challengeWeek(st.raw);
   if (c) {
     const res = G.judgeChallenge(st.raw, c);
-    if (!res) return `<div class="challenge"><h3>${ico('hud-calendar')} 이번 주 챌린지</h3><p>${esc(c.week)} 회차에 <b>${esc(c.name)}</b>(점수 ${c.s0})를 찍었다.</p><p class="dim">다음 회차 데이터가 나오면 결과 공개 (GenRank 는 매주 갱신)</p><button data-act="chCal">달력에 결과 확인 알림 추가</button></div>`;
+    if (!res) return `<div class="challenge"><h3>${ico('hud-calendar')} 이번 주 챌린지</h3><p>${esc(c.week)} 회차에 <b>${esc(c.name)}</b>(점수 ${c.s0})를 찍었다.</p><p class="dim">다음 회차 데이터가 나오면 결과 공개 (GenRank 는 매주 갱신)</p><button data-act="chCal">달력에 결과 확인 알림 추가</button><p class="then"><button data-act="toBriefing">기다리는 동안 지난 회차로 투자해 보기 ▶</button></p></div>`;
     return `<div class="challenge"><h3>${ico('hud-calendar')} 챌린지 결과 (${esc(res.week1)})</h3>
       ${res.void ? `<p><b>${esc(c.name)}</b>: 채점 불가 (순위 밖이거나 방법론 버전이 바뀜)</p>`
         : `<p><b>${esc(c.name)}</b> ${rk(res.r0)}→${rk(res.r1)}, 점수 ${res.s0}→${res.s1} <b class="${res.pct >= 0 ? 'g' : 'r'}">${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(1)}%</b></p><p>${res.pct > 0 ? '역시 내 촉은 우주 최강!' : '지구인 AI는 알다가도 모르겠군…'}</p>`}
-      <button data-act="chNew">새 챌린지</button></div>`;
+      <button data-act="chNew">이번 주 새로 찍기</button> <button data-act="toBriefing">시즌 모드로 실력 쌓기 ▶</button></div>`;
   }
   return `<div class="challenge"><h3>${ico('hud-calendar')} 이번 주 챌린지 (${esc(wk)} 기준)</h3><p>다음 회차에 점수가 오를 브랜드 하나를 찍어라.</p>
     <select id="chsel" aria-label="챌린지 브랜드">${st.raw.map((m) => { const i = m.weeks.indexOf(wk); return `<optgroup label="${esc(m.label)}">${m.brands.filter((b) => b.scores[i] != null).map((b) => `<option value="${esc(m.key)}|${esc(b.id)}">${rk(b.ranks[i])} ${esc(b.name)} (${b.scores[i]})</option>`).join('')}</optgroup>`; }).join('')}</select>
@@ -71,18 +71,26 @@ const gr = (kind, id, text = 'GenRank↗') => { const u = !IS_MOCK && genrankUrl
 // 시즌 진행 중 화면용: GenRank 페이지는 최신 데이터라 과거 회차를 플레이할 땐 앞으로의 순위가 보일 수 있음 → 표시를 붙인다
 const SPOIL = '<small class="spoil">최신 순위 · 스포일러 주의</small>';
 const grLive = (kind, id, text) => { const a = gr(kind, id, text); return a && `${a} ${SPOIL}`; };
-// 이번 주 발견: 최신 회차 실제 데이터로 만든 사실 + 근거 숫자 (game.js weeklyFinds)
+// 결과 다음 행동: 발견·보고서 속 브랜드를 바로 챌린지로 찍는 버튼 (챌린지가 없고, 최신 회차에 점수가 있을 때만)
+function pickBtn(id) {
+  const wk = G.challengeWeek(st.raw), m = id && st.raw.find((x) => x.brands.some((b) => String(b.id) === String(id)));
+  const b = m?.brands.find((x) => String(x.id) === String(id));
+  if (loadCh() || !b || b.scores[m.weeks.indexOf(wk)] == null) return '';
+  return ` <button class="mini" data-act="chPickId" data-key="${esc(m.key)}" data-id="${esc(b.id)}">다음 주에 오를까? 찍기</button>`;
+}
+const NEXT = '<p class="then"><button data-act="toBriefing">이 데이터로 투자해 보기 ▶</button></p>';
 // 외계인 연구소 보고서: 빌드 때 스냅샷으로 만든 /report.json (새 API 호출 없음). 없으면(개발 서버 등) 상자를 안 그린다
 let lab = null;
 fetch('/report.json').then((r) => (r.ok ? r.json() : null)).then((x) => { lab = x; if (screen === 'title') render(); }).catch(() => {});
 function labBox() {
   if (!lab?.facts?.length) return '';
-  return `<div class="challenge"><h3>${ico('hud-headset')} 외계인 연구소 보고서 (${esc(lab.week)} 측정까지)</h3><p class="dim">GenRank 점수 기록·AI별 추천 기록·AI 답변 속 출처를 엮어야 보이는 사실</p>${lab.facts.map((f) => `<p>${esc(f.text)}<br><span class="dim">근거: ${esc(f.why)}${f.url ? ` · <a href="${esc(f.url)}">브랜드 기록</a>` : ''} ${gr('e', f.slug)}</span></p>`).join('')}<p class="dim"><a href="/report/">보고서 페이지로↗</a> · 사실을 보여 줄 뿐 다음 회차를 보장하지 않습니다</p></div>`;
+  return `<div class="challenge"><h3>${ico('hud-headset')} 외계인 연구소 보고서 (${esc(lab.week)} 측정까지)</h3><p class="dim">GenRank 점수 기록·AI별 추천 기록·AI 답변 속 출처를 엮어야 보이는 사실</p>${lab.facts.map((f) => `<p>${esc(f.text)}<br><span class="dim">근거: ${esc(f.why)}${f.url ? ` · <a href="${esc(f.url)}">브랜드 기록</a>` : ''} ${gr('e', f.slug)}</span>${pickBtn(f.id)}</p>`).join('')}<p class="dim"><a href="/report/">보고서 페이지로↗</a> · 사실을 보여 줄 뿐 다음 회차를 보장하지 않습니다</p>${NEXT}</div>`;
 }
+// 이번 주 발견: 최신 회차 실제 데이터로 만든 사실 + 근거 숫자 (game.js weeklyFinds)
 function findsBox() {
   const f = G.weeklyFinds(st.raw);
   if (!f.length) return '';
-  return `<div class="challenge"><h3>${ico('hud-headset')} 이번 주 발견 (${esc(G.challengeWeek(st.raw))} 측정)</h3>${f.map((x) => `<p>${esc(x.text)}<br><span class="dim">근거: ${esc(x.why)} ${gr('e', x.slug)}</span></p>`).join('')}<p class="dim">GenRank AI 추천 점수 기준이며 품질·판매 순위가 아닙니다.</p></div>`;
+  return `<div class="challenge"><h3>${ico('hud-headset')} 이번 주 발견 (${esc(G.challengeWeek(st.raw))} 측정)</h3>${f.map((x) => `<p>${esc(x.text)}<br><span class="dim">근거: ${esc(x.why)} ${gr('e', x.slug)}</span>${pickBtn(x.id)}</p>`).join('')}<p class="dim">GenRank AI 추천 점수 기준이며 품질·판매 순위가 아닙니다.</p></div>`;
 }
 // 달력 알림(.ics): 찍은 회차 + 8일 (다음 회차는 7일 뒤, 데이터는 보통 그다음 날 나옴)
 function challengeIcs(c) {
@@ -629,8 +637,8 @@ app.addEventListener('click', (e) => {
     return say(err || (act === 'buy' ? '매수 완료' : '매도 완료'));
   }
   else if (act === 'pick') G.pick(st, Number(el.dataset.i), el.dataset.v);
-  else if (act === 'chPick') {
-    const [key, id] = document.getElementById('chsel').value.split('|'), wk = G.challengeWeek(st.raw);
+  else if (act === 'chPick' || act === 'chPickId') {
+    const [key, id] = act === 'chPickId' ? [el.dataset.key, el.dataset.id] : document.getElementById('chsel').value.split('|'), wk = G.challengeWeek(st.raw);
     const m = st.raw.find((x) => x.key === key), b = m.brands.find((x) => String(x.id) === id);
     saveCh({ market: key, id, name: b.name, week: wk, s0: b.scores[m.weeks.indexOf(wk)] });
   }

@@ -502,9 +502,9 @@ export function weeklyFinds(raw) {
       if (k >= 2 && (!streak || k > streak.k)) streak = { m, b, k, from: m.weeks[n - k + 1] };
     }
   }
-  if (up) out.push({ slug: up.b.slug, text: `${up.b.name}, ${up.m.label}에서 AI 추천 점수가 가장 크게 올랐다`, why: `${up.s0} → ${up.s1} (+${up.d})` });
-  if (down) out.push({ slug: down.b.slug, text: `${down.b.name}, ${down.m.label}에서 AI 추천 점수가 가장 크게 내렸다`, why: `${down.s0} → ${down.s1} (${down.d})` });
-  if (streak) out.push({ slug: streak.b.slug, text: `${streak.b.name}, ${streak.m.label} AI 추천 1위 ${streak.k}회차 연속`, why: `${streak.from} 회차부터 계속 1위` });
+  if (up) out.push({ slug: up.b.slug, id: up.b.id, text: `${up.b.name}, ${up.m.label}에서 AI 추천 점수가 가장 크게 올랐다`, why: `${up.s0} → ${up.s1} (+${up.d})` });
+  if (down) out.push({ slug: down.b.slug, id: down.b.id, text: `${down.b.name}, ${down.m.label}에서 AI 추천 점수가 가장 크게 내렸다`, why: `${down.s0} → ${down.s1} (${down.d})` });
+  if (streak) out.push({ slug: streak.b.slug, id: streak.b.id, text: `${streak.b.name}, ${streak.m.label} AI 추천 1위 ${streak.k}회차 연속`, why: `${streak.from} 회차부터 계속 1위` });
   return out;
 }
 

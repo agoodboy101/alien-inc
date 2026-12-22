@@ -94,7 +94,8 @@ D. 챕터제로 시즌 늘리기 ✅
 - 현황 표: docs/contest-rules.md 10장
 
 ## 완료: 2026-12-23 1차 채점(50.2/80) 후 보강
-- 외계인 연구소 보고서: `game.js` labReport (의견 일치 vs 변화율, 순위 높은데 대표 질문 추천 0, 인용 출처 성격) → prerender 가 `/report/` 페이지·첫 HTML·`report.json` 생성, 표지 labBox 가 report.json 읽음(개발 서버엔 파일 없어 안 보임, `npm run build` → `npx vite preview` 로 확인)
+- 외계인 연구소 보고서: `game.js` labReport (의견 일치 vs 변화율, 순위 높은데 대표 질문 추천 0, 인용 출처 성격) → prerender 가 `/report/` 페이지·첫 HTML·`report.json` 생성, 표지 labBox 가 report.json 읽음
+- 결과 다음 행동: 표지의 발견·보고서 브랜드마다 "다음 주에 오를까? 찍기"(main.js pickBtn → chPickId), 상자 끝 "투자해 보기 ▶"(브리핑·튜토리얼로), 챌린지 대기·결과 뒤에도 같은 버튼(개발 서버엔 파일 없어 안 보임, `npm run build` → `npx vite preview` 로 확인)
 
 ## 남은 작업 (우선순위 순)
 1. ~~citations 응답 모양 맞추기~~ ✅ → 2026-12-21 신문 해독을 `/questions/{slug}/results?week=` 로 교체, citations 는 이제 안 씀 (API_NOTES.md)
