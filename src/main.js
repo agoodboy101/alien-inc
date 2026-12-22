@@ -326,7 +326,7 @@ function viewMarket() {
               <td>${rk(b.ranks?.[st.turn])}</td><td title="${esc(b.name)}">${ico(m.img)} ${esc(b.name)} ${gr('e', b.slug, '↗')} ${riskBadge(m.key, b.id)}</td><td>${b.scores[st.turn]}</td><td>${p.toLocaleString()}</td>
               <td class="${d > 0 ? 'g' : d < 0 ? 'r' : ''}">${d > 0 ? '▲' : d < 0 ? '▼' : '-'} ${Math.abs(d).toFixed(1)}%</td>
               <td>${q || ''}</td></tr>`;
-          }).join('')}
+          }).join('') || `<tr><td colspan="6" class="dim">이번 회차 ${esc(market().name)} 순위 데이터가 비어 있어요. 다른 시장 탭을 눌러 보세요.</td></tr>`}
         </table>
         ${G.rankGap(rows.map((b) => b.ranks?.[st.turn])) ? `<p class="dim">${G.rankGapNote(CONFIG.markets.find((x) => x.key === m.key)?.hide?.length)}</p>` : ''}
         ${Object.keys(st.risk).length ? `<p class="dim">위험도 = 이번 회차 AI 의견 일치 (<i class="dot g"></i> 안정 · <i class="dot y"></i> 보통 · <i class="dot r"></i> 고위험: 추천한 AI ${Math.round(CONFIG.risk.high * 100)}% 이하). 고위험은 배당 ×${CONFIG.risk.dividendMul.high}, 예측 보상 ×${CONFIG.risk.quizMul.high}</p>` : ''}
@@ -470,6 +470,7 @@ function render() {
   if (screen === 'market') fillRisk();
   if (screen === 'market' && st.selected && st.unlocked[`${st.current}:cite`]) fillNews();
   if (screen === 'market' && st.selected && (st.unlocked[`${st.selected}:ai`] || st.upg.decoder)) fillAiVotes();
+  if (screen === 'market' && st.selected) slowPanels();
   if (screen === 'ending' && document.querySelector('.contract')) countUp();
 }
 
@@ -483,6 +484,15 @@ function countUp(ms = 1400) {
   }
 }
 
+// 도청 패널 실패 화면: 이유 + 다시 시도 (실패한 요청은 data.js 캐시에서 지워져서 다시 그리면 재요청)
+const panelError = (what, e) => `<p class="r">${what}를 받아오지 못했어요 (${esc(e.message || '알 수 없는 오류')})</p><button data-act="retryPanel">다시 시도</button>`;
+// 느린 응답: 도청 패널이 config.slowPanelMs 넘게 '...중' 이면 안내 한 줄 (다 받은 패널은 dim 클래스가 지워져 해당 없음)
+function slowPanels() {
+  setTimeout(() => document.querySelectorAll('#aivotes.dim, #cites.dim, #signal.dim').forEach((el) => {
+    if (!el.dataset.slow) { el.dataset.slow = 1; el.insertAdjacentHTML('beforeend', '<br>응답이 늦어지고 있어요. GenRank 서버를 기다리는 중…'); }
+  }), CONFIG.slowPanelMs);
+}
+
 // AI 이름은 텍스트만 (로고 X). 모르는 AI 는 id 끝부분
 const AI_NAME = CONFIG.aiNames;
 async function fillAiVotes() {
@@ -493,7 +503,7 @@ async function fillAiVotes() {
     if (!box || st.selected !== id) return;
     const votes = G.aiVotes(qs, id, wk);
     box.className = ''; // 로딩 중 흐린 글씨 해제
-    if (!votes.length) { box.textContent = '이 회차는 AI 대화가 잡히지 않아'; return; }
+    if (!votes.length) { box.textContent = '빈 결과: 이 회차에는 GenRank에 기록된 AI 답변이 없어서 AI별 추천을 보여 줄 수 없어요'; return; }
     if (box.hasAttribute('data-one')) { // 해독기: ChatGPT 한 곳만 무료로
       const v = votes.find((x) => x.model.startsWith('openai/')) || votes[0];
       box.innerHTML = `<p>해독기: <b>${esc(AI_NAME[v.model] || v.model.split('/').pop())}</b>는 질문 ${v.asked}개 중 <b class="${v.hit ? 'g' : 'r'}">${v.hit}개</b>에서 추천${v.avgRank ? ` (평균 ${v.avgRank.toFixed(1)}위)` : ''}</p>`;
@@ -512,7 +522,7 @@ async function fillAiVotes() {
       + `<p class="dim">힌트일 뿐! AI가 마음을 바꿔도 점수는 반대로 갈 때가 있다</p>`
       + votes.map((v) => `<div class="bar"><span>${esc(AI_NAME[v.model] || v.model.split('/').pop())}</span><i style="width:${(v.hit / v.asked) * 100}%"></i><em>${v.avgRank ? `${v.avgRank.toFixed(1)}위` : '✕'}</em></div>`).join('')
       + `<p class="dim">막대 = 질문 ${qs.length}개 중 추천한 비율 · 숫자 = 추천할 때 평균 순위<br>도청한 질문: ${qs.map((q) => gr('q', q.slug, `"${esc(q.text)}"↗`) || `"${esc(q.text)}"`).join(', ')} · ${esc(wk)} 기준${gr('q', qs[0]?.slug) && ` ${SPOIL}`}</p>`;
-  } catch (e) { const box = document.getElementById('aivotes'); if (box) box.textContent = '도청 실패: ' + e.message; }
+  } catch (e) { const box = document.getElementById('aivotes'); if (box) { box.className = ''; box.innerHTML = panelError('AI 대화', e); } }
 }
 
 // 위험도 배지: 시장 탭을 처음 열 때 AI 데이터(하루 캐시)로 이번 회차 위험도를 계산. 실패하면 배지 없이 '보통' 취급
@@ -551,7 +561,7 @@ async function fillNews() {
     const box = document.getElementById('cites');
     if (!box || st.selected !== id) return;
     box.className = '';
-    if (!answers.length) { box.textContent = '이 회차는 해독할 AI 답변이 없어'; return; }
+    if (!answers.length) { box.textContent = '빈 결과: 이 회차에는 GenRank에 기록된 AI 답변이 없어서 해독할 기사가 없어요'; return; }
     const b = G.findBrand(st, st.current, id), news = G.brandNews(answers, id);
     const quotes = news.answers.map((a) => [a.model, G.quote(a.text, a.entities.find((e) => e.id === id).name, a.entities.filter((e) => e.id !== id).map((e) => e.name))]).filter(([, q]) => q).sort((x, y) => y[1].length - x[1].length).slice(0, 2); // 긴 설명 문장 먼저
     box.innerHTML = `<p>이번 주 AI 답변 ${news.total}개 중 <b class="${news.answers.length ? 'g' : 'r'}">${news.answers.length}개</b>가 ${esc(b.name)}을(를) 추천</p>`
@@ -559,7 +569,7 @@ async function fillNews() {
       + (news.articles.length ? '<p class="dim">이 추천의 근거로 인용된 기사</p>' + news.articles.slice(0, 3).map((c) => `<p><span class="dim">[${CITE_TYPE[c.type] || '기타'}]</span> ${esc(c.title)} <a href="${esc(c.url)}" target="_blank" rel="noopener" class="dim">원문↗</a>${c.n > 1 ? ` <span class="dim">· AI ${c.n}곳 인용</span>` : ''}</p>`).join('')
         : news.answers.length ? '<p class="dim">추천은 했지만 인용한 기사는 없다</p>' : '<p class="dim">이번 주 AI들은 이 브랜드를 추천하지 않았다</p>')
       + `<p class="dim">${esc(m.name)} · ${esc(wk)} 기준 · 출처: GenRank.com ${grLive('e', b.slug, `${esc(b.name)} 보기↗`)}</p>`;
-  } catch (e) { const box = document.getElementById('cites'); if (box) box.textContent = '해독 실패: ' + e.message; }
+  } catch (e) { const box = document.getElementById('cites'); if (box) { box.className = ''; box.innerHTML = panelError('AI 답변', e); } }
 }
 
 // ── 긴급 보고 타이밍: 제한 시간은 없고, 거래소에 들어온 뒤 랜덤 몇 초 뒤에 팝업 ──
@@ -591,6 +601,7 @@ app.addEventListener('click', (e) => {
   if (!['buy', 'sell', 'unlock', 'land', 'endSkip', 'upg'].includes(act)) sfx('click'); // 이 다섯은 아래에서 결과에 맞는 소리
   if (act === 'mute') { const off = toggleMute(); el.textContent = off ? '♪ OFF' : '♪ ON'; bgm(!off && screen !== 'ending'); return; } // 다시 그리지 않음 (엔딩 연출 보호)
   if (act === 'retry') return boot();
+  if (act === 'retryPanel') return render();
   bgm(prev !== 'ending'); // 첫 클릭에 음악 시작 (브라우저가 그 전엔 소리를 막음), 엔딩에선 팡파르만
   if (act === 'start') screen = 'story';
   else if (act === 'storyEnd') screen = 'storyEnd';
