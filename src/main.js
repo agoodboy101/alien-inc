@@ -385,18 +385,23 @@ function viewReport() {
   </section>${footer(r.week, r.version)}`;
 }
 
+// 엔딩 화면 '다음 도전': 아직 못 본 좋은 엔딩 중 우선순위가 가장 높은 것의 힌트 (다시 그려도 같은 것)
+const nextGoal = () => {
+  const seen = loadDex(), k = CONFIG.endings.priority.find((x) => x !== st.ending && x !== 'recall' && !seen.includes(x));
+  return k ? `<p class="goal">다음엔 <b>${k === 'cat' ? '???' : esc(ENDINGS[k].title)}</b>에 도전: ${esc(ENDINGS[k].hint)}</p>` : '';
+};
 // 엔딩 그림(assets/ending-*.webp) + 외계인 한마디 말풍선
 const pic = (name, alt, say) => `<div class="end-pic"><img class="story-img" src="${IMG[name]}" alt="${alt}"><span class="end-say">${say}</span></div>`;
 const ENDINGS = {
-  conquer: { hint: '지구를 전부 사면…', title: '지구 정복 100%', art: `<img class="story-img" src="${conquerImg}" alt="연단 위에서 두 팔 벌린 외계인과 절하는 지구인들">`, text: '이제 치킨은 전부 내 것이다…' },
-  partial: { hint: '목표 매입률은 넘겼는데…', title: '부분 정복', art: pic('ending-partial', '깃발을 꽂고 반쯤 칠한 지도를 든 외계인', '절반은 내 거다!'), text: '다음 시즌에 마저 사주마.' },
-  recall: { hint: '목표를 못 채우면…', title: '본국 소환', art: pic('ending-recall', '울상으로 상자를 우주선에 싣는 외계인', '짐 싸는 중…'), text: '사령관: 실망이다. 당장 돌아와라.' },
-  bankrupt: { hint: '돈이 바닥나면…', title: '파산', art: pic('ending-bankrupt', '편의점 앞을 빗자루로 쓰는 외계인', '어서오세요~'), text: '외계인은 지구 편의점에서 알바를 시작했다.' },
-  rival: { hint: '라이벌이 먼저 다 사면…', title: '라이벌의 승리', art: pic('ending-rival', '왕관 쓴 보라색 라이벌이 지구 위에서 웃고 외계인은 우는 장면', '내 지구…'), text: '라이벌 행성이 지구를 먼저 사버렸다.' },
-  wolf: { hint: '떨어질 때 버는 쪽이 더 많다면…', title: '월가의 늑대', art: pic('ending-wolf', '폭락 차트 앞에서 돈이 날리는 가운데 울부짖는 선글라스 외계인', '아우~ 공매도!'), text: '남들이 울 때 나는 웃었다. 떨어지는 것도 돈이 된다.' },
-  aigod: { hint: '예측을 거의 다 맞히면…', title: 'AI의 신', art: pic('ending-aigod', '빛나는 수정구를 들고 안테나 사이에 떠 있는 외계인', '다음 주 1위는…'), text: '지구 AI가 무슨 말을 할지 나는 이미 알고 있다.' },
-  chicken: { hint: '한 시장만 사랑하면…', title: '치킨 교주', art: pic('ending-chicken', '제단 위 빛나는 치킨 다리에 기도하는 외계인과 지구인들', '치킨은 진리다'), text: '외식만 판 결과, 나는 치킨 신의 대리인이 되었다.' },
-  friend: { hint: '긴급 보고 때 착하게 굴면…', title: '지구인 친구', art: pic('ending-friend', '한옥 마당에서 지구인 이웃들과 김장하는 외계인', '김장 도와줄게!'), text: '정복은 못 했지만… 지구인들이 김장하는 날 불러준다.' },
+  conquer: { hint: '땅 100%를 사는 순간. 오를 종목에 몰고, 땅은 일찍 살수록 임대료가 쌓인다', title: '지구 정복 100%', art: `<img class="story-img" src="${conquerImg}" alt="연단 위에서 두 팔 벌린 외계인과 절하는 지구인들">`, text: '이제 치킨은 전부 내 것이다…' },
+  partial: { hint: `시즌이 끝날 때 땅 ${CONFIG.seasonGoalLand}% 이상`, title: '부분 정복', art: pic('ending-partial', '깃발을 꽂고 반쯤 칠한 지도를 든 외계인', '절반은 내 거다!'), text: '다음 시즌에 마저 사주마.' },
+  recall: { hint: `시즌이 끝날 때 땅 ${CONFIG.seasonGoalLand}% 미만 (특별 엔딩 조건도 없으면)`, title: '본국 소환', art: pic('ending-recall', '울상으로 상자를 우주선에 싣는 외계인', '짐 싸는 중…'), text: '사령관: 실망이다. 당장 돌아와라.' },
+  bankrupt: { hint: '총자산이 0 아래로 떨어지면. 공매도는 크게 잃을 수 있다', title: '파산', art: pic('ending-bankrupt', '편의점 앞을 빗자루로 쓰는 외계인', '어서오세요~'), text: '외계인은 지구 편의점에서 알바를 시작했다.' },
+  rival: { hint: '라이벌이 먼저 땅 100%를 사면', title: '라이벌의 승리', art: pic('ending-rival', '왕관 쓴 보라색 라이벌이 지구 위에서 웃고 외계인은 우는 장면', '내 지구…'), text: '라이벌 행성이 지구를 먼저 사버렸다.' },
+  wolf: { hint: `주식으로 돈을 벌고, 그중 ${CONFIG.endings.wolfShare * 100}% 이상이 공매도 수익이면`, title: '월가의 늑대', art: pic('ending-wolf', '폭락 차트 앞에서 돈이 날리는 가운데 울부짖는 선글라스 외계인', '아우~ 공매도!'), text: '남들이 울 때 나는 웃었다. 떨어지는 것도 돈이 된다.' },
+  aigod: { hint: `예측 문제를 ${CONFIG.endings.aigodMin}개 이상 풀고 ${CONFIG.endings.aigodRate * 100}% 이상 맞히면`, title: 'AI의 신', art: pic('ending-aigod', '빛나는 수정구를 들고 안테나 사이에 떠 있는 외계인', '다음 주 1위는…'), text: '지구 AI가 무슨 말을 할지 나는 이미 알고 있다.' },
+  chicken: { hint: `시즌 내내 ${CONFIG.markets.find((m) => m.q === CONFIG.endings.chickenQ)?.label ?? '외식'} 종목만 거래하면`, title: '치킨 교주', art: pic('ending-chicken', '제단 위 빛나는 치킨 다리에 기도하는 외계인과 지구인들', '치킨은 진리다'), text: '외식만 판 결과, 나는 치킨 신의 대리인이 되었다.' },
+  friend: { hint: `긴급 보고에서 지구인을 돕는 선택을 ${CONFIG.endings.friendHelps}번 하면`, title: '지구인 친구', art: pic('ending-friend', '한옥 마당에서 지구인 이웃들과 김장하는 외계인', '김장 도와줄게!'), text: '정복은 못 했지만… 지구인들이 김장하는 날 불러준다.' },
   cat: { hint: '지구 최강의 생명체에게 계속 잘 보이면…', title: '고양이 행성', art: pic('ending-cat', '왕좌에 앉은 고양이에게 생선 요리를 바치는 외계인', '…집사 1호입니다'), text: '츄르를 세 번 바쳤다. 이제 지구의 진짜 주인은 고양이다. 나는 집사가 되었다.' },
 };
 
@@ -419,6 +424,7 @@ function viewEnding() {
     <p>지구 매입률 <b class="g">${st.land}%</b> · 수익률 <b>${ret.toFixed(1)}%</b> · 라이벌 ${st.rival.land}%</p>
     <button class="big" data-act="share">결과 공유하기</button>
     <button data-act="restart">다시 하기</button>
+    ${nextGoal()}
     ${IS_MOCK ? '' : `<p class="dim">시즌 끝! 지금 실제 AI 추천 순위 보기: ${st.raw.map((m) => gr('c', m.key, `${esc(m.label)}↗`)).join(' · ')} (GenRank.com)</p>`}
   </section>${footer()}`;
 }

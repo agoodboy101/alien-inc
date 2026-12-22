@@ -269,3 +269,4 @@ td .ico { width: 26px; height: 26px; }
 .dot.g { background: var(--g); } .dot.y { background: var(--gold); } .dot.r { background: var(--r); } .dot.n { background: var(--dim); }
 .cover .big + button { margin-top: 10px; }
 .spoil { display: inline-block; color: var(--gold); border: 1px solid var(--gold); padding: 0 4px; font-size: 11px; white-space: nowrap; }
+.goal { color: var(--gold); max-width: 560px; margin: 14px auto 0; }
