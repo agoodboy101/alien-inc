@@ -1,6 +1,6 @@
 // Vercel 서버 함수: API 키는 여기서만 쓴다. (브라우저에 절대 노출 X)
 // 게임 → /api/genrank?path=/categories/xxx/history&language=ko → GenRank API
-// GenRank 제한: 분당 10회, 하루 100회, 월 1,000회 (공모전 참가 계정은 평일에 더 많음)
+// GenRank 제한: 공모전 참가 키는 분당 30·하루 1,000·월 10,000 (2027-01-19까지. 일요일과 1/20 이후는 기본 분당 10·하루 100·월 1,000, docs/contest-rules.md 6장)
 // → 같은 요청은 6시간 동안 다시 보내지 않는다 (메모리 캐시 + CDN 캐시)
 
 const BASE = 'https://www.genrank.com/api/v2';

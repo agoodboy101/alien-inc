@@ -7,7 +7,7 @@
 - 인증: 헤더 `Authorization: Bearer grk_...` (키는 genrank.com/api-key 에서 무료 발급)
 - 브라우저에서 직접 호출 불가 (CORS 없음) → 반드시 서버(`api/genrank.js`)에서 호출
 - `language=ko` 필수 (한국어 인덱스)
-- 제한: 분당 10회 / 하루 100회 / 월 1,000회 → 서버에서 6시간 캐시 중
+- 제한: 공모전 참가 키는 분당 30·하루 1,000·월 10,000 (2027-01-19까지. 일요일과 1/20 이후는 기본 분당 10·하루 100·월 1,000, docs/contest-rules.md 6장) → 서버에서 6시간 캐시 중. 남은 수는 응답 헤더 X-Quota-Remaining(KST 하루)·X-Quota-Month-Remaining(KST 월)
 - 한국 인덱스는 주 단위, 주는 일요일 00:00(KST) 시작, 날짜 형식 `YYYY-MM-DD`
 - 점수(score)는 같은 카테고리·같은 주 안에서만 비교 가능
 - 출처 표기: "Source: GenRank.com" (게임에선 "출처: GenRank.com"), 데이터 변형해서 GenRank 결과인 척 금지

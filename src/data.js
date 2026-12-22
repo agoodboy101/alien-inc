@@ -24,14 +24,14 @@ async function call(path, params = {}) {
   const qs = new URLSearchParams({ path, language: 'ko', ...params });
   const res = await fetch(`/api/genrank?${qs}`).catch((e) => ({ ok: false, status: 0, headers: new Headers(), json: async () => ({ error: e.message }) }));
   const body = await res.json().catch(() => ({}));
-  const left = res.headers.get('x-quota-remaining');
+  const left = res.headers.get('x-quota-remaining'), month = res.headers.get('x-quota-month-remaining'); // KST 하루 · KST 월 남은 호출 (배포판에서만 옴)
   if (!res.ok) {
     const snap = await fromSnapshot(qs);
     if (snap) return snap;
     const wait = res.headers.get('retry-after');
     throw new Error((body.error || `API 요청 실패 (${res.status})`) + (wait ? ` · ${wait}초 후 다시 시도` : ''));
   }
-  console.log(`[GenRank] ${path}`, `(캐시: ${res.headers.get('x-cache') || '없음'}${left ? `, 오늘 남은 호출 ${left}` : ''})`, body);
+  console.log(`[GenRank] ${path}`, `(캐시: ${res.headers.get('x-cache') || '없음'}${left ? `, 오늘 남은 호출 ${left}` : ''}${month ? `, 이번 달 ${month}` : ''})`, body);
   return body;
 }
 

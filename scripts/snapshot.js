@@ -1,7 +1,7 @@
 // 스냅샷 만들기: npm run snapshot
 // 게임이 쓰는 GenRank 응답을 public/snapshot/ 에 "받은 그대로" 저장한다 (수정 금지 — 파일 내용은 API 응답 원문).
 // API 가 에러·호출 한도 초과(429)일 때 게임이 이 파일로 자동 전환한다 (src/data.js).
-// 순서: npm start 의 디스크 캐시(node_modules/.cache/genrank, 하루 이내)에 있으면 그걸 쓰고, 없으면 GenRank 에 직접 요청 (.env 의 키, 분당 10회 제한 → 7초 간격)
+// 순서: npm start 의 디스크 캐시(node_modules/.cache/genrank, 하루 이내)에 있으면 그걸 쓰고, 없으면 GenRank 에 직접 요청 (.env 의 키, 분당 제한 → 7초 간격, 기본 한도 분당 10회에도 안전)
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
