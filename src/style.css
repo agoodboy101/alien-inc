@@ -164,6 +164,8 @@ td .ico { width: 26px; height: 26px; }
 .challenge .mini { font-size: 13px; padding: 2px 8px; margin-left: 4px; vertical-align: middle; }
 .challenge .then { margin: 10px 0 0; }
 .challenge h3 { margin: 0 0 6px; }
+.challenge p { text-align: left; line-height: 1.5; } /* 근거 숫자가 붙은 긴 문장은 왼쪽 정렬이 읽기 쉬움 */
+.challenge .then { text-align: center; }
 .challenge select { max-width: 100%; padding: 4px; font: inherit; }
 /* 좁은 화면: 출처 줄은 고정 해제(본문을 가리지 않게 맨 아래), 소리 버튼은 오른쪽 아래 */
 @media (max-width: 900px) {
@@ -256,8 +258,14 @@ td .ico { width: 26px; height: 26px; }
   body:has(.next) { padding-bottom: 84px; } /* 고정 버튼이 맨 아래 출처 줄을 가리지 않게 */
   .toast { bottom: 88px; }
   .mute { top: 8px; bottom: auto; right: 8px; } /* 아래쪽 글자(위험도 설명 등)를 가리지 않게 머리글 오른쪽 위로 */
-  .skip { right: 56px; }
-  .snap-badge { left: 8px; bottom: 88px; }
+  .skip { right: 88px; } /* 소리 버튼(약 70px) 왼쪽에 겹치지 않게 */
+  .snap-badge { position: static; display: block; width: fit-content; margin: 8px auto; } /* 고정하면 버튼·글자를 가려서 맨 아래 흐름으로 */
+  .cover .logo { margin-top: 40px; } /* 오른쪽 위 소리 버튼 아래로 */
+  .challenge { padding: 10px 12px; }
+  .challenge .dim { font-size: 12px; }
+  .shop { display: grid; grid-template-columns: 1fr 1fr; }
+  .shop > small { grid-column: 1 / -1; }
+  .shop button { width: 100%; }
 }
 /* 말풍선 앞 사령관 얼굴 (commander.webp 위쪽만 동그랗게) */
 .boss { width: 2.6em; height: 2.6em; object-fit: cover; object-position: top; vertical-align: middle; margin-right: 6px; border-radius: 50%; border: 2px solid #000; background: var(--panel2); }
