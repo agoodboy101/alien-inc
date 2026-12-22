@@ -46,6 +46,6 @@
 
   ▶ 플레이: https://alien-inc-game.vercel.app
   ▶ 소스: (GitHub 주소)
-  데이터 출처: GenRank.com (https://genrank.com)
+  데이터 출처: GenRank.com (https://www.genrank.com)
   GenRank.com 개발·영상 공모전 2027 개발 부문 출품작
   ```
