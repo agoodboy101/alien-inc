@@ -95,7 +95,8 @@ API 값을 그대로 보여 주는 데서 끝나지 않고, 여러 데이터를 
 ## 검색 노출 (정적 페이지)
 게임은 JavaScript로 그리지만, 검색 엔진과 공유 미리보기를 위해 빌드할 때 `scripts/prerender.js`가 스냅샷(실제 API 응답)으로 HTML 페이지를 따로 만듭니다. 새 API 호출은 없습니다.
 - 시장별 순위 `/market/{카테고리}/`, 브랜드별 회차 기록·AI별 추천 `/brand/{카테고리}/{id}/`, 질문별 AI 답변·인용 출처 `/question/{질문}/` (53개)
-- 첫 화면 HTML에도 소개와 시장별 TOP 3가 들어 있고, 게임이 뜨면 게임 화면으로 바뀝니다
+- 바로 열어 보기: [카페 시장 순위](https://alien-inc-game.vercel.app/market/places-cafes/) · [브랜드 기록 예시 (컴포즈커피)](https://alien-inc-game.vercel.app/brand/places-cafes/2c441e63/) · [질문별 AI 답변 예시 ("치킨 프랜차이즈 순위 알려줘")](https://alien-inc-game.vercel.app/question/restaurant-brands-best-general/) · [전체 목록 sitemap.xml](https://alien-inc-game.vercel.app/sitemap.xml)
+- 첫 화면 HTML에도 소개, 시장별 TOP 3, 모든 브랜드·질문 페이지로 가는 링크가 들어 있고, 게임이 뜨면 게임 화면으로 바뀝니다
 - 페이지마다 title·description·공유 그림(og:image), `robots.txt`, `sitemap.xml`
 - 공유 그림은 `npm run og`(로컬 크롬)로 각 페이지를 1200×630으로 찍어 `public/og/`에 저장합니다. 순서: `npm run build` → `npx vite preview` → `npm run og` → `npm run build`
 

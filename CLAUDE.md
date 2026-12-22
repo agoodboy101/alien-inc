@@ -86,7 +86,7 @@ D. 챕터제로 시즌 늘리기 ✅
 - 테스트: npm run mock 후 주소 끝에 ?ending=wolf (mock 전용)
 
 ## 완료: 2026-12-22~23 공모전 심사 기준(24개 조건) 대응
-- 검색 노출: `scripts/prerender.js` 정적 페이지 53개(/market·/brand·/question), 첫 HTML 본문·메타, robots.txt, sitemap.xml. 페이지별 공유 그림 `scripts/og.js` (public/og/*.jpg)
+- 검색 노출: `scripts/prerender.js` 정적 페이지 53개(/market·/brand·/question), 첫 HTML 본문·메타·모든 브랜드·질문 페이지 링크(2026-12-23), robots.txt, sitemap.xml. 페이지별 공유 그림 `scripts/og.js` (public/og/*.jpg)
 - GenRank 링크: `data.js` genrankUrl (c=카테고리 key, e=브랜드 slug, q=질문 slug, API 응답 인용 링크에서 확인). 정적 페이지·표지·엔딩 + 게임 화면(거래소 표 ↗, 차트, AI별 추천 질문, 신문 해독, 정산·속보). 시즌 진행 중 화면 링크엔 "최신 순위 · 스포일러 주의" 표시 (main.js grLive, 2026-12-23 개발자 결정: GenRank 페이지는 최신 데이터라 과거 회차 플레이 중엔 앞 순위가 보일 수 있음)
 - 디자인: 화면 이모지 아이콘 제거(픽셀 아이콘 ico()·CSS 색 점 .dot·글자), 파랑 그라데이션·글로우 정리. 새 화면에도 이모지 아이콘 쓰지 않는다
 - 표지: `game.js` weeklyFinds "이번 주 발견"(최대 상승·하락·1위 연속 + 근거), 챌린지 달력 알림(.ics, 찍은 회차 + 8일), 사용자·여는 순간 한 줄(출근길 5분 직장인, 표지·첫 HTML·README), "바로 시작"(스토리만 건너뛰고 브리핑·튜토리얼로)이 큰 버튼·"스토리 보고 시작"은 작은 버튼 (2026-12-23)
