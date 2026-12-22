@@ -304,3 +304,12 @@ console.log('OK');
   assert.deepEqual(G.weeklyFinds(raw), []);
   console.log('이번 주 발견 OK');
 }
+// 순위 건너뜀 판단
+{
+  assert.equal(G.rankGap([1, 2, 3]), false);
+  assert.equal(G.rankGap([3, 1, 2, null]), false); // 순서·순위 밖 무시
+  assert.equal(G.rankGap([1, 2, 4]), true);
+  assert.equal(G.rankGap([2, 3]), true); // 1위가 빠짐
+  assert.equal(G.rankGap([]), false);
+  console.log('순위 건너뜀 OK');
+}

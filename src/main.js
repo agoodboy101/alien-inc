@@ -328,6 +328,7 @@ function viewMarket() {
               <td>${q || ''}</td></tr>`;
           }).join('')}
         </table>
+        ${G.rankGap(rows.map((b) => b.ranks?.[st.turn])) ? `<p class="dim">${G.rankGapNote(CONFIG.markets.find((x) => x.key === m.key)?.hide?.length)}</p>` : ''}
         ${Object.keys(st.risk).length ? `<p class="dim">위험도 = 이번 회차 AI 의견 일치 (<i class="dot g"></i> 안정 · <i class="dot y"></i> 보통 · <i class="dot r"></i> 고위험: 추천한 AI ${Math.round(CONFIG.risk.high * 100)}% 이하). 고위험은 배당 ×${CONFIG.risk.dividendMul.high}, 예측 보상 ×${CONFIG.risk.quizMul.high}</p>` : ''}
         <div class="trade">
           <label>수량 <input type="number" min="1" value="${qty}" id="qty"></label>

@@ -507,3 +507,10 @@ export function weeklyFinds(raw) {
   if (streak) out.push({ slug: streak.b.slug, text: `${streak.b.name}, ${streak.m.label} AI 추천 1위 ${streak.k}회차 연속`, why: `${streak.from} 회차부터 계속 1위` });
   return out;
 }
+
+// 순위 번호가 건너뛰는지 (숨긴 중복 항목 등): 화면에 "원본 순위 그대로" 설명을 붙일지 판단. 순위 밖(null)은 무시
+export function rankGap(ranks) {
+  const r = ranks.filter((x) => x != null).sort((a, b) => a - b);
+  return r.length > 0 && (r[0] > 1 || r.some((x, i) => i > 0 && x - r[i - 1] > 1));
+}
+export const rankGapNote = (hidden) => `순위 번호는 GenRank 원본 그대로라 건너뛸 수 있어요${hidden ? ' (기업용 요금제 등 같은 서비스의 중복 항목은 목록에서 제외)' : ''}.`;

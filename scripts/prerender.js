@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CONFIG } from '../src/config.js';
 import { normalizeHistory, normalizeResults, genrankUrl } from '../src/data.js';
+import { rankGap, rankGapNote } from '../src/game.js';
 
 const SITE = 'https://alien-inc-game.vercel.app', DIST = 'dist', SNAP = 'public/snapshot';
 const ix = JSON.parse(fs.readFileSync(`${SNAP}/index.json`, 'utf8'));
@@ -70,12 +71,13 @@ const markets = CONFIG.markets.map((m) => {
   const n = h.weeks.length - 1, week = h.weeks[n];
   const block = h.weeks.map((_, i) => i).filter((i) => major(h.versions[i]) === major(h.versions[n])); // 규칙 8
   const brands = h.brands.filter((b) => !(m.hide || []).includes(b.name) && b.ranks[n] != null).sort((a, b) => a.ranks[n] - b.ranks[n]);
+  const hidden = h.brands.some((b) => (m.hide || []).includes(b.name) && b.ranks[n] != null); // 이번 회차에 숨긴 중복 항목이 있었는지
   for (const b of brands) b.url = `/brand/${m.key}/${b.id.slice(0, 8)}/`;
   const qs = (raw(`/categories/${m.key}/questions`, { limit: 20 })?.questions || [])
     .filter((q) => q.status === 'active').slice(0, CONFIG.aiQuestions) // 게임(data.js loadQuestions)과 같은 질문
     .map((q) => ({ ...q, url: `/question/${q.slug}/`, answers: normalizeResults(raw(`/questions/${q.slug}/results`, { week }) || {}, week) }))
     .filter((q) => q.answers.length);
-  return { ...m, h, n, week, block, brands, qs, url: `/market/${m.key}/` };
+  return { ...m, h, n, week, block, brands, hidden, qs, url: `/market/${m.key}/` };
 });
 
 const delta = (m, b) => {
@@ -96,6 +98,7 @@ for (const m of markets) {
   <table><tr><th>순위</th><th>브랜드</th><th>AI 추천 점수</th><th>지난 회차 대비</th></tr>
   ${m.brands.map((b) => `<tr><td>${b.ranks[m.n]}</td><td><a href="${b.url}">${esc(b.name)}</a> <small>${gr('e', b.slug)}</small></td><td>${b.scores[m.n]}</td><td>${delta(m, b)}</td></tr>`).join('\n  ')}
   </table>
+  ${rankGap(m.brands.map((b) => b.ranks[m.n])) ? `<p class="dim">${rankGapNote(m.hidden)}</p>` : ''}
   <h2>이번 주 AI에게 물어본 질문</h2>
   <ul>${m.qs.map((q) => `<li><a href="${q.url}">${esc(q.text)}</a> (AI 답변 ${q.answers.length}개) <small>${gr('q', q.slug)}</small></li>`).join('')}</ul>`,
   });
