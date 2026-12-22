@@ -140,6 +140,7 @@ const desc = '지구 AI들의 실제 브랜드 추천 순위(GenRank)로 하는 
 const intro = `<main class="seo">
   <h1><img class="ico" src="/favicon.png" alt=""> 에일리언 주식회사</h1>
   <p>${desc}</p>
+  <p>누가, 언제: 매주 GenRank 새 순위가 나오는 날, 출근길 5분 동안 "이번 주엔 어느 브랜드가 AI 추천을 더 받을까?" 찍어 보는 직장인</p>
   ${markets.map((m) => `<h2><a href="${m.url}">${esc(m.label)} AI 추천 순위</a></h2><p>${esc(m.week)} 측정: ${esc(top3(m))} ${gr('c', m.key)}</p>`).join('\n  ')}
   <p class="dim">${NOTE}</p>
 </main>
