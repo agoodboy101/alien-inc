@@ -30,8 +30,8 @@ const market = () => st.markets.find((m) => m.key === st.current);
 const week = () => market().weeks[st.turn];
 
 // ── 공통 하단: 출처 표시 (심사 필수) ──
-const footer = (wk = week(), ver = market().versions?.[st.turn]) => `
-  <footer>측정 주: ${esc(wk ?? '-')} (방법론 v${esc(ver ?? '-')}) · 과거 회차 데이터 · 게임 주가 = GenRank 점수 × ${CONFIG.priceScale}
+const footer = (wk = week(), ver = market().versions?.[st.turn], past = true) => `
+  <footer>측정 주: ${esc(wk ?? '-')} (방법론 v${esc(ver ?? '-')})${past ? ' · 과거 회차 데이터' : ' · 최신 회차'} · 게임 주가 = GenRank 점수 × ${CONFIG.priceScale}
   | 출처: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a> (Source)
   | 각 상표는 해당 기업 소유이며 본 게임 및 GenRank.com과 제휴 관계가 없습니다.${IS_MOCK ? ' <b class="mock">MOCK 데이터</b>' : ''}</footer>`;
 
@@ -45,7 +45,7 @@ const loadDex = () => { try { const a = JSON.parse(localStorage.getItem(DEX_KEY)
 const saveDex = (id) => { try { const a = loadDex(); if (!a.includes(id)) localStorage.setItem(DEX_KEY, JSON.stringify([...a, id])); } catch { /* 저장 못 해도 진행 */ } };
 function dexBox() {
   const seen = loadDex(), ids = Object.keys(ENDINGS), n = ids.filter((k) => seen.includes(k)).length;
-  return `<details class="dex"><summary>엔딩 도감 <b class="g">${n}/${ids.length}</b> 발견</summary><div class="dex-grid">${ids.map((k) => seen.includes(k)
+  return `<details class="file dex"><summary>엔딩 도감 <b>${n}/${ids.length}</b> 발견</summary><div class="dex-grid">${ids.map((k) => seen.includes(k)
     ? `<div class="dex-item"><b>${esc(ENDINGS[k].title)}</b><small>"${esc(ENDINGS[k].text)}"</small></div>`
     : `<div class="dex-item locked"><img class="sil" src="${IMG.alien}" alt=""><b>???</b><small>${esc(ENDINGS[k].hint)}</small></div>`).join('')}</div></details>`;
 }
@@ -184,8 +184,8 @@ function opBox() {
   const ok = (c) => (p.type === 'tap' ? c.id === p.answer : c.url === p.top.url);
   const btn = (c, k, label) => `<button class="op-choice${shown ? (ok(c) ? ' right' : k === pick ? ' wrong' : '') : ''}" data-act="opAns" data-i="${k}"${shown ? ' disabled' : ''}>${label}</button>`;
   const reveal = !shown ? '' : p.type === 'tap'
-    ? `<p><b class="${ok(p.choices[pick]) ? 'g' : 'r'}">${ok(p.choices[pick]) ? '정답!' : '오답'}</b> 가린 이름은 <b>${esc(p.name)}</b></p><p class="dim">"${esc(p.full)}"<br>${aiNm(p.model)} · 질문 "${esc(p.qText)}" · ${esc(p.week)} 측정 ${gr('q', p.q, 'GenRank에서 답변 보기↗')}</p>`
-    : `<p><b class="${ok(p.choices[pick]) ? 'g' : 'r'}">${ok(p.choices[pick]) ? '추적 성공!' : '추적 실패'}</b> ${esc(p.top.domain)} 페이지는 이 질문에 답한 AI ${p.answers}곳 중 <b>${p.top.ais.length}곳</b>이 인용했다 (${p.top.ais.map(aiNm).join(', ')})</p>
+    ? `<p>${ok(p.choices[pick]) ? '<span class="stamp-mark">정답</span>' : '<b>오답</b>'} 가린 이름은 <b>${esc(p.name)}</b></p><p class="dim">"${esc(p.full)}"<br>${aiNm(p.model)} · 질문 "${esc(p.qText)}" · ${esc(p.week)} 측정 ${gr('q', p.q, 'GenRank에서 답변 보기↗')}</p>`
+    : `<p>${ok(p.choices[pick]) ? '<span class="stamp-mark">추적 성공</span>' : '<b>추적 실패</b>'} ${esc(p.top.domain)} 페이지는 이 질문에 답한 AI ${p.answers}곳 중 <b>${p.top.ais.length}곳</b>이 인용했다 (${p.top.ais.map(aiNm).join(', ')})</p>
       <p class="dim">나머지 두 페이지는 각각 AI 1곳만 인용 · <a href="${esc(p.top.url)}" target="_blank" rel="noopener nofollow">인용된 페이지 열기↗</a> ${gr('q', p.q)} · ${esc(p.week)} 측정, 주소의 www·m·utm·끝 슬래시를 정리해 비교 · 함께 인용됐다는 사실일 뿐 순위의 이유는 아닙니다</p>`;
   const body = p.type === 'tap'
     ? `<p class="dim">${i + 1}/${total} 도청 · ${esc(p.label)}</p><p>지구인이 AI에게 "${esc(p.qText)}"라고 묻자 나온 <b>${aiNm(p.model)}</b>의 답:</p>
@@ -198,6 +198,8 @@ function opBox() {
 // 결과 날 달력 알림: 기존 챌린지 .ics 를 같이 씀
 const opIcs = (o) => challengeIcs({ week: o.week, id: o.bet.id, name: o.bet.name });
 
+// 표지 자료실 서랍 한 칸 (내용이 없으면 안 그림)
+const fileTab = (title, html) => (html ? `<details class="file"><summary>${title}</summary>${html}</details>` : '');
 function viewTitle() {
   return `<div class="cover"><img class="ufo" src="${IMG.ufo}" alt="" aria-hidden="true"><section class="center vcenter">
     <div class="logo"><img class="head" src="${IMG['alien-head']}" alt=""> 에일리언 주식회사</div>
@@ -210,12 +212,9 @@ function viewTitle() {
     <button class="big" data-act="toBriefing">바로 시작</button>
     <button data-act="start">스토리 보고 시작</button>
     <p class="press" aria-hidden="true">▶ PRESS START</p>
-    ${labBox()}
-    ${findsBox()}
-    ${challengeBox()}
-    ${dexBox()}
+    <div class="files"><h3>자료실</h3>${fileTab('이번 주 발견: 크게 오르고 내린 브랜드', findsBox())}${fileTab('외계인 연구소 보고서: 인용 페이지에서 찾은 사실', labBox())}${fileTab('주간 챌린지: 브랜드 하나 찍기', challengeBox())}${dexBox()}</div>
     ${IS_MOCK ? '<p class="mock">테스트 데이터로 실행 중</p>' : ''}
-  </section></div>${footer()}`;
+  </section></div>${footer(op?.week ?? G.challengeWeek(st.raw), st.raw[0].versions?.at(-1), false)}`;
 }
 
 // end=true 면 스토리 위로 화면이 어두워지며 타이틀 등장
@@ -362,7 +361,7 @@ function eventPopup() {
   if (!showEvent || !c) return '';
   return `<div class="modal"><section class="modal-box">
     <p class="r">긴급 보고${eventFromNext ? ' · 다음 회차로 가기 전에 처리해야 한다!' : ''}</p>
-    <div class="card"><div class="art">${IMG['ev-' + c.id] ? `<img src="${IMG['ev-' + c.id]}" alt="">` : c.icon}</div><h2>${esc(c.title)}</h2><p>${esc(c.text)}</p></div>
+    <div class="card"><div class="art">${IMG['ev-' + c.id] ? `<img src="${IMG['ev-' + c.id]}" alt="">` : ''}</div><h2>${esc(c.title)}</h2><p>${esc(c.text)}</p></div>
     ${c.options.map((o, i) => {
       const cost = G.optionCost(st, o), poor = cost > st.cash;
       return `<button class="big opt" data-act="card" data-i="${i}" ${poor ? 'disabled' : ''}>${esc(o.label)}${cost && typeof o.cost === 'function' ? ` (${won(cost)})` : ''}${poor ? ' · 현금 부족' : ''}</button>`;
@@ -381,7 +380,7 @@ function quizPanel() {
 // 첫 턴만:지금 상태를 보고 다음에 할 일을 알려준다
 function guide() {
   if (!tutorial) return '';
-  const step = !st.selected ? '① 가운데 표에서 종목 하나를 눌러라.'
+  const step = !st.selected ? '① 가운데 브랜드 카드 하나를 눌러라.'
     : !Object.keys(st.unlocked).length ? '② 오른쪽 도청 장치에서 차트의 <b>추세선</b>을 보고, 추가 도청도 하나 열어봐라.'
     : !Object.keys(st.pos).length ? '③ 오를 것 같으면 수량을 정하고 <b>매수</b>!'
     : '④ 준비 끝. 아래 <b>다음 회차로</b>를 눌러 결과를 보자.';
@@ -429,6 +428,14 @@ function viewMarket() {
       <main class="panel">
         <nav>${st.markets.map((x) => `<button class="tab ${x.key === st.current ? 'on' : ''}" data-act="tab" data-key="${esc(x.key)}">${ico(x.img)} <span class="tab-full">${esc(x.name)}</span><span class="tab-short">${esc(x.short ?? x.name)}</span></button>`).join('')}</nav>
         <p class="dim">주가 = AI 추천 점수 × ${CONFIG.priceScale}. AI가 더 많이 추천할수록 오른다. ${grLive('c', st.current, `GenRank에서 ${esc(market().name)} 순위 보기↗`)}</p>
+        <div class="bcards">${rows.map((b) => {
+          const p = G.priceAt(b, st.turn), d = pct(p, prev(b)), q = G.qtyOf(st, m.key, b.id);
+          return `<div class="bcard${st.selected === b.id ? ' sel' : ''}" role="button" tabindex="0" data-act="select" data-id="${esc(b.id)}">
+            <span class="bc-rank">${rk(b.ranks?.[st.turn])}</span>${ico(m.img)}<b class="bc-name">${esc(b.name)}</b>
+            <span class="bc-price">${p.toLocaleString()}</span><span class="${d > 0 ? 'g' : d < 0 ? 'r' : ''}">${d > 0 ? '▲' : d < 0 ? '▼' : '-'} ${Math.abs(d).toFixed(1)}%</span>
+            <span class="bc-meta">${q ? `보유 ${q > 0 ? q : `공매도 ${-q}`}주 · ` : ''}${riskBadge(m.key, b.id)}</span></div>`;
+        }).join('') || `<p class="dim">이번 회차 ${esc(market().name)} 순위 데이터가 비어 있어요. 다른 시장 탭을 눌러 보세요.</p>`}</div>
+        <details class="fulltable"><summary>전체 순위표 보기 (점수·GenRank 링크)</summary>
         <table class="mkt">
           <tr><th>순위</th><th>브랜드</th><th>점수</th><th>주가</th><th>전 회차 대비</th><th>보유</th></tr>
           ${rows.map((b) => {
@@ -438,7 +445,7 @@ function viewMarket() {
               <td class="${d > 0 ? 'g' : d < 0 ? 'r' : ''}">${d > 0 ? '▲' : d < 0 ? '▼' : '-'} ${Math.abs(d).toFixed(1)}%</td>
               <td>${q || ''}</td></tr>`;
           }).join('') || `<tr><td colspan="6" class="dim">이번 회차 ${esc(market().name)} 순위 데이터가 비어 있어요. 다른 시장 탭을 눌러 보세요.</td></tr>`}
-        </table>
+        </table></details>
         ${G.rankGap(rows.map((b) => b.ranks?.[st.turn])) ? `<p class="dim">${G.rankGapNote(CONFIG.markets.find((x) => x.key === m.key)?.hide?.length)}</p>` : ''}
         ${Object.keys(st.risk).length ? `<p class="dim">위험도 = 이번 회차 AI 의견 일치 (<i class="dot g"></i> 안정 · <i class="dot y"></i> 보통 · <i class="dot r"></i> 고위험: 추천한 AI ${Math.round(CONFIG.risk.high * 100)}% 이하). 고위험은 배당 ×${CONFIG.risk.dividendMul.high}, 예측 보상 ×${CONFIG.risk.quizMul.high}</p>` : ''}
         <div class="trade">
@@ -479,7 +486,7 @@ function viewReport() {
     <p>주식 손익 <b class="${r.total >= 0 ? 'g' : 'r'}" ${cnt(r.total)}>${won(r.total)}</b></p>
     ${(r.rows.length || r.news?.length) && gr('c', st.current) ? `<p class="dim">↗ = 해당 GenRank.com 페이지 ${SPOIL}</p>` : ''}
     ${r.news?.length ? `<div class="breaking"><h3>지구 AI 속보</h3>${r.news.map((n) => `<p class="news-${n.kind}">${NEWS[n.kind]} <b>${esc(n.name)}</b> ${gr('e', n.slug, '↗')} <span class="dim">${esc(n.market)}</span> ${rk(n.r0)} → <b>${rk(n.r1)}</b>${n.held ? ' <b class="g">· 내 종목!</b>' : ''}</p>`).join('')}</div>` : ''}
-    ${r.quiz.length ? `<h3>예측 결과</h3><table>${r.quiz.map((x) => {
+    ${r.quiz.length ? `<h3>예측 결과</h3><table class="quizres">${r.quiz.map((x) => {
       const name = (v) => x.choices.find(([c]) => c === v)?.[1] ?? '-';
       return `<tr><td>${esc(x.text)}</td><td>내 답: ${esc(name(x.pick))}</td><td>정답: ${esc(x.ans == null ? '없음' : name(x.ans))}</td>
         <td class="${x.ok ? 'g' : 'r'}">${x.ok ? '정답' : x.pick == null ? '미응답' : '오답'}${x.mul > 1 ? ` ×${x.mul}` : ''}</td></tr>`;
@@ -706,6 +713,7 @@ setInterval(tick, 1000);
 
 function say(msg, ms = 1800) { toast = msg || ''; render(); if (msg) setTimeout(() => { toast = ''; if (screen === 'ending') document.querySelector('.toast')?.remove(); else render(); }, ms); } // 엔딩은 다시 그리면 등장 연출이 끊김
 
+app.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[role="button"][data-act]')) { e.preventDefault(); e.target.click(); } });
 app.addEventListener('input', (e) => { if (e.target.id === 'qty') qty = Math.max(1, Number(e.target.value) || 1); });
 app.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
