@@ -35,7 +35,7 @@ export function mockNews(market, week) {
   const i = market.weeks.indexOf(week), top = market.brands.filter((b) => b.ranks[i] != null).sort((a, b) => a.ranks[i] - b.ranks[i]);
   return ['mock/ai-1', 'mock/ai-2', 'mock/ai-3', 'mock/ai-4'].map((model, n) => {
     const picks = top.slice(n % 2, n % 2 + 3);
-    return { model, text: `[MOCK] ${picks[0].name}는 요즘 인기가 많은 곳이에요. ${picks[1].name}도 메뉴가 다양하고 맛이 좋아서 추천해요.`,
+    return { model, q: 'mock-q', qText: `[MOCK] ${market.name} 추천해 줘`, text: `[MOCK] ${picks[0].name}는 요즘 인기가 많은 곳이에요. ${picks[1].name}도 메뉴가 다양하고 맛이 좋아서 추천해요.`,
       entities: picks.map((b, r) => ({ id: b.id, name: b.name, rank: r + 1 })),
       citations: [{ title: `[MOCK] ${market.name} 추천 기사 ${n % 2 + 1}`, url: `https://mock.example/${n % 2}`, domain: 'mock.example', type: n % 2 ? 'media' : 'portal' }] };
   });

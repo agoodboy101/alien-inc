@@ -571,3 +571,78 @@ export function rankGap(ranks) {
   return r.length > 0 && (r[0] > 1 || r.some((x, i) => i > 0 && x - r[i - 1] > 1));
 }
 export const rankGapNote = (hidden) => `순위 번호는 GenRank 원본 그대로라 건너뛸 수 있어요${hidden ? ' (기업용 요금제 등 같은 서비스의 중복 항목은 목록에서 제외)' : ''}.`;
+
+// ── 3분 작전 (표지): 최신 회차 실제 AI 답변으로 만든 도청 문제 + 출처 추적 문제 + 베팅 브랜드 ──
+// 같은 주·같은 seed 면 항상 같은 문제 (친구에게 보낸 링크에서 같은 문제를 재현하려고)
+const rng = (seed) => { let h = 2166136261; for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
+const shuffle = (a, r) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const MASK = '■■■';
+const COMMON = ['떡볶이', '치킨', '커피', '버거', '카페', '피자', '만든', '잘하는집'];
+const baseName = (n) => n.replace(/\s*\(.*?\)\s*/g, ' ').trim(); // "BBQ (제너시스BBQ)" → "BBQ"
+// 브랜드 이름(띄어쓰기 단어 포함)이 든 어절을 통째로 가린다: "투썸플레이스는" → "■■■". 다 가렸는데 이름 앞 두 글자나 영문이 남으면 null (별칭·영문명으로 정답이 새는 문장은 안 씀)
+// shortcut: "엽떡" 같은 줄임말은 못 잡음, 별칭 목록이 생기면 거기서 가릴 것
+export function maskBrand(sentence, name) {
+  const base = baseName(name), words = [base, base.replace(/\s+/g, ''), ...base.split(/\s+/).filter((w) => w.length >= 2 && !COMMON.includes(w))];
+  if (!/^[가-힣]/.test(base) || !words.some((w) => sentence.includes(w))) return null;
+  let s = sentence;
+  for (const w of [...new Set(words)].sort((a, b) => b.length - a.length)) s = s.replace(new RegExp(`[\\p{L}\\p{N}]*${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[\\p{L}\\p{N}]*`, 'gu'), MASK);
+  if (/[A-Za-z]{2,}/.test(s) || words.some((w) => s.includes(w.slice(0, 2)))) return null;
+  return s;
+}
+const clean = (s) => s.replace(/\[[^\]]*\]/g, '').replace(/[*#`>|]/g, '').replace(/\s+/g, ' ').trim();
+
+// ms = [{ key, label, week, brands: [{id, name, score, rank}] 최신 회차, qs: [{slug, text, answers: normalizeResults}] }]
+// 돌려줌: { week, probs: [{type:'tap'|'track', ...}], bet: {market, id, name, s0} } — 문제가 하나도 없으면 null
+export function makeOp(ms, seed = '') {
+  const week = ms.map((m) => m.week).sort().at(-1), r = rng(`${week}|${seed}`);
+  // 도청 후보: 답변이 추천한 브랜드(최신 회차 순위표에 있는 것)의 이름이 든 문장을 가려서 3지선다
+  const taps = [];
+  for (const m of ms) for (const q of m.qs) for (const a of q.answers) for (const e of a.entities) {
+    const b = m.brands.find((x) => x.id === e.id);
+    if (!b) continue;
+    for (const raw of a.text.split(/(?<=[.!?。])\s+|\n+/)) {
+      const full = clean(raw);
+      if (full.length > 140) continue;
+      const masked = maskBrand(full, e.name);
+      if (!masked || masked.replaceAll(MASK, '').replace(/[^가-힣\d]/g, '').length < 20) continue; // 단서가 될 글자가 너무 적은 문장 제외
+      // 오답: 같은 질문에 다른 AI가 추천한 브랜드 (문장에 안 나오고, 정답·서로와 앞 두 글자가 다른 것)
+      const head = (n) => baseName(n).slice(0, 2), others = [];
+      for (const x of q.answers.flatMap((y) => y.entities)) {
+        if (x.id === b.id || full.includes(head(x.name)) || [b, ...others].some((y) => head(y.name) === head(x.name))) continue;
+        others.push({ id: x.id, name: baseName(x.name) });
+      }
+      if (others.length < 2) continue;
+      taps.push({ type: 'tap', market: m.key, label: m.label, week: m.week, q: q.slug, qText: q.text, model: a.model, full, masked, answer: b.id, name: b.name, others });
+      break; // 답변·브랜드 하나당 문장 하나
+    }
+  }
+  // 출처 추적 후보: 같은 질문에 AI 3곳 이상이 함께 인용한 페이지가 하나뿐인 질문 → 그 페이지 + AI 한 곳만 인용한 다른 사이트 페이지 2개
+  const tracks = [];
+  for (const m of ms) for (const q of m.qs) {
+    const pages = {};
+    for (const a of q.answers) for (const c of a.citations) { const u = normUrl(c.url); if (u) (pages[u] ||= { ...c, ais: new Set() }).ais.add(a.model); }
+    const list = Object.values(pages).sort((x, y) => y.ais.size - x.ais.size), top = list[0];
+    if (!top || top.ais.size < 3 || list[1]?.ais.size === top.ais.size) continue;
+    const dom = (p) => p.domain.replace(/^(www|m)\./, '');
+    const singles = list.filter((p) => p.ais.size === 1 && dom(p) !== dom(top)).filter((p, i, a) => a.findIndex((x) => dom(x) === dom(p)) === i);
+    if (singles.length < 2) continue;
+    const pg = (p) => ({ url: p.url, title: p.title, domain: dom(p), ais: [...p.ais] });
+    tracks.push({ type: 'track', market: m.key, label: m.label, week: m.week, q: q.slug, qText: q.text, answers: q.answers.length, top: pg(top), others: shuffle(singles, r).slice(0, 2).map(pg) });
+  }
+  // 도청 2문제(가능하면 다른 시장) + 추적 1문제, 추적할 질문이 없는 회차는 도청 문제로 대체
+  const pool = shuffle(taps, r), probs = [];
+  if (pool[0]) probs.push(pool[0]);
+  const t2 = pool.find((x) => x.market !== pool[0].market) || pool.find((x) => x.answer !== pool[0].answer);
+  if (t2) probs.push(t2);
+  const track = shuffle(tracks, r)[0];
+  if (track) probs.push(track);
+  else { const t = pool.find((x) => !probs.some((p) => p.answer === x.answer)); if (t) probs.push(t); }
+  if (!probs.length) return null;
+  // 보기 순서·오답도 seed 로 고정
+  for (const p of probs) p.choices = p.type === 'tap'
+    ? shuffle([{ id: p.answer, name: p.name }, ...shuffle(p.others, r).slice(0, 2)], r)
+    : shuffle([p.top, ...p.others], r);
+  for (const p of probs) delete p.others;
+  const t0 = probs.find((p) => p.type === 'tap'), bm = t0 && ms.find((m) => m.key === t0.market), bb = bm?.brands.find((x) => x.id === t0.answer);
+  return { week, probs, bet: bb ? { market: bm.key, id: bb.id, name: bb.name, s0: bb.score, rank: bb.rank } : null };
+}

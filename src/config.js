@@ -15,6 +15,7 @@ export const CONFIG = {
   maxBrands: 8,            // 시장마다 거래할 수 있는 브랜드 수 (그 회차 순위 상위 N개 + 내가 가진 종목)
   lookback: 1,             // 챕터 앞에서 차트로만 보여줄 과거 회차 수 (연습 턴도 여기서 함. 0이면 연습이 실전 1회차와 겹침)
   startCash: 10000,        // 시작 자금
+  op: { markets: ['외식', '카페'], reward: 300 }, // 3분 작전: 문제를 만드는 시장(markets 의 q, AI 시장은 영문 이름이라 가리기 어려워 제외), 맞힌 문제당 본편 시작 자금 보너스
   priceScale: 10,          // 게임 주가 = GenRank 점수 × priceScale
   eventWindow: [5, 20],    // 긴급 보고가 뜨는 때: 거래소에 들어온 뒤 몇 초~몇 초 사이 랜덤 (제한 시간은 없음)
   aiQuestions: 3,          // AI별 추천 도청에 쓰는 질문 수 (시장마다 처음 열 때 이 수 + 1번 API 호출)

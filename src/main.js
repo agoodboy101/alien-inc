@@ -105,9 +105,84 @@ function challengeIcs(c) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+// ── 3분 작전 (표지 맨 위): 최신 회차 실제 AI 답변으로 도청 → 출처 추적 → 베팅 (문제는 game.js makeOp) ──
+const OP_KEY = 'alien-op'; // 끝낸 작전 { week, picks, ok, bet: {market,id,name,s0,rank,dir}, reward }
+const loadOpSave = () => { try { return JSON.parse(localStorage.getItem(OP_KEY)); } catch { return null; } };
+const saveOp = (o) => { try { localStorage.setItem(OP_KEY, JSON.stringify(o)); } catch { /* 저장 못 해도 진행 */ } };
+let op = null, opErr = '', opLoading = false, opRun = { i: 0, picks: [], shown: false }; // 지금 푸는 중인 상태
+const addDays = (wk, n) => { const d = new Date(wk + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+async function loadOp() {
+  opLoading = true; opErr = '';
+  try {
+    const ms = [];
+    for (const m of st.raw.filter((x) => CONFIG.op.markets.includes(x.q))) { // 시장 하나씩 (분당 호출 제한)
+      const n = m.weeks.length - 1, wk = m.weeks[n], qs = {};
+      for (const a of await loadNews(m, wk)) (qs[a.q] ||= { slug: a.q, text: a.qText, answers: [] }).answers.push(a);
+      ms.push({ key: m.key, label: m.label, week: wk, qs: Object.values(qs),
+        brands: m.brands.filter((b) => b.scores[n] != null).map((b) => ({ id: b.id, name: b.name, score: b.scores[n], rank: b.ranks[n] })) });
+    }
+    op = G.makeOp(ms);
+  } catch (e) { console.warn('3분 작전 불러오기 실패', e); opErr = e.message || '알 수 없는 오류'; }
+  opLoading = false;
+  if (screen === 'title') render();
+}
+// 지난 작전 채점: 다음 회차 실제 점수로 (방법론 메이저 버전이 바뀌면 채점 안 함, 규칙 8)
+function opPastLine(o) {
+  const res = G.judgeChallenge(st.raw, { market: o.bet.market, id: o.bet.id, week: o.week });
+  const dir = o.bet.dir === 'up' ? '상승' : '하락';
+  if (!res) return `<p>${esc(o.week)} 작전: <b>${esc(o.bet.name)}</b> ${dir}에 걸었다. 결과는 ${esc(addDays(o.week, 7))} 회차 측정 뒤 공개</p>`;
+  if (res.void) return `<p>${esc(o.week)} 작전: <b>${esc(o.bet.name)}</b> ${dir} → 채점 불가 (순위 밖이거나 방법론 버전이 바뀜)</p>`;
+  const win = o.bet.dir === 'up' ? res.s1 > res.s0 : res.s1 < res.s0;
+  return `<p>${esc(o.week)} 작전: <b>${esc(o.bet.name)}</b> ${dir}에 걸었다 → 점수 ${res.s0} → ${res.s1} (${res.week1}) <b class="${win ? 'g' : 'r'}">${win ? '적중!' : '빗나감'}</b></p>`;
+}
+const aiNm = (m) => esc(CONFIG.aiNames[m] || m.split('/').pop());
+function opBox() {
+  const head = `<h2>${ico('hud-headset')} 3분 작전: AI가 실제로 한 말을 엿듣고, 출처를 추적하고, 다음 주 순위에 건다</h2>`;
+  const saved = loadOpSave(), past = saved && op && saved.week !== op.week ? opPastLine(saved) : '';
+  if (opLoading || (!op && !opErr)) return `<div class="challenge op">${head}<p class="dim">AI 답변 도청 중...</p></div>`;
+  if (opErr) return `<div class="challenge op">${head}<p class="r">AI 답변을 받아오지 못했어요 (${esc(opErr)})</p><button data-act="opRetry">다시 시도</button></div>`;
+  if (!op) return '';
+  const total = op.probs.length + 1;
+  // 이번 주 작전을 이미 끝냄 → 결과 카드
+  if (saved && saved.week === op.week) {
+    const taps = op.probs.filter((p) => p.type === 'tap'), tapOk = saved.ok.filter((x, i) => op.probs[i].type === 'tap' && x).length;
+    const tr = op.probs.findIndex((p) => p.type === 'track');
+    return `<div class="challenge op">${head}
+      <p class="op-sum"><b>도청 ${tapOk}/${taps.length}${tr >= 0 ? `, 추적 ${saved.ok[tr] ? '성공' : '실패'}` : ''}. ${esc(saved.bet.name)} ${saved.bet.dir === 'up' ? '상승' : '하락'}에 걸었다.</b> 결과는 ${esc(addDays(op.week, 7))} 회차 측정 뒤 공개.</p>
+      <div class="op-acts"><button class="big" data-act="opShare">친구에게 보내기</button>
+      <button data-act="opCal">결과 나오는 날 달력에 넣기</button>
+      <button data-act="opPlay">상금 ${won(saved.reward)} 들고 본편 시작 ▶</button></div>
+      ${past}<p class="dim">${esc(op.week)} 측정 GenRank 데이터 · AI 추천 점수는 품질·판매 순위가 아닙니다</p></div>`;
+  }
+  const i = opRun.i;
+  if (i >= op.probs.length) { // 베팅
+    const b = op.bet;
+    return `<div class="challenge op">${head}<p class="dim">${total}/${total} 베팅 (게임 돈만 씀)</p>
+      <p><b>${esc(b.name)}</b>의 AI 추천 점수(지금 ${b.s0}, ${b.rank}위)가 다음 측정(${esc(addDays(op.week, 7))} 회차)에서?</p>
+      <div class="op-acts"><button class="big" data-act="opBet" data-v="up">오른다 ▲</button> <button class="big" data-act="opBet" data-v="down">내린다 ▼</button></div>${past}</div>`;
+  }
+  const p = op.probs[i], pick = opRun.picks[i], shown = opRun.shown;
+  const ok = (c) => (p.type === 'tap' ? c.id === p.answer : c.url === p.top.url);
+  const btn = (c, k, label) => `<button class="op-choice${shown ? (ok(c) ? ' right' : k === pick ? ' wrong' : '') : ''}" data-act="opAns" data-i="${k}"${shown ? ' disabled' : ''}>${label}</button>`;
+  const reveal = !shown ? '' : p.type === 'tap'
+    ? `<p><b class="${ok(p.choices[pick]) ? 'g' : 'r'}">${ok(p.choices[pick]) ? '정답!' : '오답'}</b> 가린 이름은 <b>${esc(p.name)}</b></p><p class="dim">"${esc(p.full)}"<br>${aiNm(p.model)} · 질문 "${esc(p.qText)}" · ${esc(p.week)} 측정 ${gr('q', p.q, 'GenRank에서 답변 보기↗')}</p>`
+    : `<p><b class="${ok(p.choices[pick]) ? 'g' : 'r'}">${ok(p.choices[pick]) ? '추적 성공!' : '추적 실패'}</b> ${esc(p.top.domain)} 페이지는 이 질문에 답한 AI ${p.answers}곳 중 <b>${p.top.ais.length}곳</b>이 인용했다 (${p.top.ais.map(aiNm).join(', ')})</p>
+      <p class="dim">나머지 두 페이지는 각각 AI 1곳만 인용 · <a href="${esc(p.top.url)}" target="_blank" rel="noopener nofollow">인용된 페이지 열기↗</a> ${gr('q', p.q)} · ${esc(p.week)} 측정, 주소의 www·m·utm·끝 슬래시를 정리해 비교 · 함께 인용됐다는 사실일 뿐 순위의 이유는 아닙니다</p>`;
+  const body = p.type === 'tap'
+    ? `<p class="dim">${i + 1}/${total} 도청 · ${esc(p.label)}</p><p>지구인이 AI에게 "${esc(p.qText)}"라고 묻자 나온 <b>${aiNm(p.model)}</b>의 답:</p>
+      <blockquote class="op-quote">${esc(p.masked).replaceAll('■■■', '<span class="redact">■■■</span>')}</blockquote><p>가려진 브랜드는?</p>
+      <div class="op-choices">${p.choices.map((c, k) => btn(c, k, esc(c.name))).join('')}</div>`
+    : `<p class="dim">${i + 1}/${total} 출처 추적 · ${esc(p.label)}</p><p>"${esc(p.qText)}"에 답한 AI ${p.answers}곳이 근거로 인용한 페이지들이다. 이번 주 <b>가장 많은 AI가 함께 인용한</b> 페이지는?</p>
+      <div class="op-choices">${p.choices.map((c, k) => btn(c, k, c.title && c.title !== c.domain ? `${esc(c.title.slice(0, 60))}<br><small>${esc(c.domain)}</small>` : esc(c.domain))).join('')}</div>`;
+  return `<div class="challenge op">${head}${body}${reveal}${shown ? '<p class="then"><button class="big" data-act="opNext">다음 ▶</button></p>' : ''}${past}</div>`;
+}
+// 결과 날 달력 알림: 기존 챌린지 .ics 를 같이 씀
+const opIcs = (o) => challengeIcs({ week: o.week, id: o.bet.id, name: o.bet.name });
+
 function viewTitle() {
   return `<div class="cover"><img class="ufo" src="${IMG.ufo}" alt="" aria-hidden="true"><section class="center vcenter">
     <div class="logo"><img class="head" src="${IMG['alien-head']}" alt=""> 에일리언 주식회사</div>
+    ${opBox()}
     <img class="title-art" src="${IMG['title-key']}" alt="UFO 위에서 돈가방을 든 외계인이 지구를 내려다보는 장면">
     <p class="intro">지구 AI들의 <b>실제 브랜드 추천 순위(GenRank)</b>로 하는 주식 게임</p>
     <p class="dim">매주 GenRank 새 순위가 나오는 날, 출근길 5분 동안 "이번 주엔 어느 브랜드가 AI 추천을 더 받을까?" 찍어 보는 직장인을 위한 게임</p>
@@ -625,7 +700,24 @@ app.addEventListener('click', (e) => {
   else if (act === 'storyEnd') screen = 'storyEnd';
   else if (act === 'toBriefing') screen = 'briefing';
   else if (act === 'practice') { st = G.newPractice(st.raw); tutorial = true; screen = 'market'; }
-  else if (act === 'skip') { st = G.newGame(st.raw); tutorial = false; screen = 'market'; startClock(); } // 실전은 항상 새 게임
+  else if (act === 'skip') { st = G.newGame(st.raw); tutorial = false; screen = 'market'; startClock(); // 실전은 항상 새 게임
+    const o = loadOpSave(); if (o && op && o.week === op.week) { st.cash += o.reward; toast = `3분 작전 상금 ${won(o.reward)} 지급!`; setTimeout(() => { toast = ''; render(); }, 2500); } }
+  else if (act === 'opRetry') { loadOp(); }
+  else if (act === 'opAns') { const p = op.probs[opRun.i], c = p.choices[Number(el.dataset.i)]; opRun.picks[opRun.i] = Number(el.dataset.i); opRun.shown = true; sfx((p.type === 'tap' ? c.id === p.answer : c.url === p.top.url) ? 'mission' : 'error'); }
+  else if (act === 'opNext') { opRun.i++; opRun.shown = false; }
+  else if (act === 'opBet') {
+    const ok = op.probs.map((p, i) => { const c = p.choices[opRun.picks[i]]; return p.type === 'tap' ? c.id === p.answer : c.url === p.top.url; });
+    saveOp({ week: op.week, picks: opRun.picks, ok, bet: { ...op.bet, dir: el.dataset.v }, reward: ok.filter(Boolean).length * CONFIG.op.reward });
+    opRun = { i: 0, picks: [], shown: false }; sfx('land');
+  }
+  else if (act === 'opCal') { const o = loadOpSave(); if (o) opIcs(o); return; }
+  else if (act === 'opPlay') screen = 'briefing';
+  else if (act === 'opShare') {
+    const o = loadOpSave(), text = `에일리언 주식회사 3분 작전: ${o.bet.name} ${o.bet.dir === 'up' ? '상승' : '하락'}에 걸었다. AI 답변 도청해 보고 너도 걸어 봐`;
+    if (navigator.share) navigator.share({ text, url: location.origin + '/' }).catch(() => {});
+    else { navigator.clipboard?.writeText(`${text} ${location.origin}/`).catch(() => {}); return say('링크 복사 완료!'); }
+    return;
+  }
   else if (act === 'toMarket') { screen = screen === 'report' && st.lastReport.reform ? 'reform' : 'market'; if (screen === 'market') startClock(); }
   else if (act === 'card') { const err = G.chooseEvent(st, Number(el.dataset.i)); if (err) { sfx('error'); return say(err); } showEvent = false; if (st.eventMsg) return say(st.eventMsg, 3000); }
   else if (act === 'cardLater') showEvent = false; // 카드는 st.event 에 남아서 '다음 회차' 누를 때 다시 뜬다
@@ -691,7 +783,7 @@ function boot() {
   const t = setTimeout(() => { slow = true; if (screen === 'loading' && !error) render(); }, 8000);
   loadMarkets()
     .then((markets) => {
-      st = G.newGame(markets); screen = 'title';
+      st = G.newGame(markets); screen = 'title'; loadOp();
       // 테스트용 (mock 전용): ?ending=wolf 처럼 주소에 붙이면 그 엔딩 화면으로 바로 간다. 실제 데이터에선 무시
       const end = IS_MOCK && new URLSearchParams(location.search).get('ending');
       if (end && ENDINGS[end]) { st.ending = end; if (end === 'conquer') st.land = 100; saveDex(end); screen = 'ending'; }

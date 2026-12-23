@@ -280,3 +280,17 @@ td .ico { width: 26px; height: 26px; }
 .cover .big + button { margin-top: 10px; }
 .spoil { display: inline-block; color: var(--gold); border: 1px solid var(--gold); padding: 0 4px; font-size: 11px; white-space: nowrap; }
 .goal { color: var(--gold); max-width: 560px; margin: 14px auto 0; }
+
+/* 3분 작전 (표지 맨 위): 감청 기록지 느낌, 폰에서 누르기 쉽게 버튼 48px 이상 */
+.op { max-width: 560px; margin-top: 12px; }
+.op h2 { font-size: 17px; margin: 0 0 8px; text-align: left; line-height: 1.4; }
+.op-quote { background: var(--cream); color: #1d1a14; margin: 8px 0; padding: 12px 14px; font-size: 16px; line-height: 1.6; text-align: left; border-left: 6px solid var(--rb); }
+.op-quote .redact { background: #111; color: #111; padding: 0 4px; }
+.op-choices { display: grid; gap: 8px; margin: 8px 0; }
+.op-choice { min-height: 48px; font-size: 16px; text-align: left; padding: 8px 12px; }
+.op-choice small { color: var(--dim); }
+.op-choice.right { border-color: var(--g); color: var(--g); }
+.op-choice.wrong { border-color: var(--r); color: var(--r); }
+.op-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 8px 0; }
+.op-acts button { min-height: 48px; }
+.op-sum { font-size: 16px; }

@@ -333,3 +333,35 @@ console.log('OK');
   assert.match(f[2].text, /출처 6개 중 블로그·포털·SNS·커뮤니티가 17%, 언론은 17%/);
   console.log('연구소 보고서 OK');
 }
+
+// 3분 작전: 이름 가리기 (어절째 가림, 별칭·영문이 남으면 안 씀) + 문제 만들기 (같은 seed = 같은 문제, 추적할 질문 없으면 도청으로 대체)
+{
+  assert.equal(G.maskBrand('요즘은 투썸플레이스는 케이크가 유명해요', '투썸'), '요즘은 ■■■ 케이크가 유명해요');
+  assert.equal(G.maskBrand('동대문엽기떡볶이는 매운맛이 강해요', '동대문 엽기떡볶이'), '■■■ 매운맛이 강해요');
+  assert.equal(G.maskBrand('메가커피와 메가MGC커피는 같은 곳', '메가커피'), null); // 가린 뒤에도 "메가"가 남음
+  assert.equal(G.maskBrand('스타벅스(Starbucks)는 가장 큰 곳', '스타벅스'), null); // 영문명이 남음
+  assert.equal(G.maskBrand('BBQ는 치킨 1위', 'BBQ'), null); // 영문 이름 브랜드는 문제로 안 씀
+  assert.equal(G.maskBrand('다른 브랜드 이야기', '투썸'), null);
+  const ans = (model, text, ents, urls) => ({ model, text, entities: ents.map(([name, id]) => ({ id, name, rank: 1 })), citations: urls.map((u) => ({ url: u, domain: new URL(u).hostname, title: u, type: 'other' })) });
+  const A = ['가나다커피', 'a'], B = ['라마바커피', 'b'], C = ['사아자커피', 'c'], D = ['차카타커피', 'd'];
+  const mk = (urls) => [{ key: 'cafe', label: '카페', week: 'W1', brands: [A, B, C, D].map(([name, id], i) => ({ id, name, score: 100 - i, rank: i + 1 })),
+    qs: [{ slug: 'q1', text: '카페 추천', answers: [
+      ans('x', '가나다커피는 가맹점 수가 가장 많고 가격이 저렴해서 학생들이 많이 찾는 곳입니다.', [A, B, C], urls[0]),
+      ans('y', '라마바커피는 디저트 메뉴가 다양하고 매장이 넓어서 오래 머물기 좋은 곳입니다.', [B, C, D], urls[1]),
+      ans('z', '사아자커피는 원두 품질이 좋고 라테 맛이 진해서 커피 애호가들이 좋아합니다.', [C, A, D], urls[2])] }] }];
+  const shared = 'https://www.p.com/rank/';
+  const ms = mk([[shared, 'https://a1.com/1'], [shared + '?utm_source=x', 'https://b1.com/1'], ['https://m.p.com/rank', 'https://c1.com/1']]);
+  const o = G.makeOp(ms, 's');
+  assert.deepEqual(G.makeOp(ms, 's'), o); // 같은 seed 면 같은 문제
+  assert.deepEqual(o.probs.map((p) => p.type), ['tap', 'tap', 'track']);
+  for (const p of o.probs.filter((x) => x.type === 'tap')) {
+    assert.ok(!p.masked.includes(p.name) && p.masked.includes('■■■'));
+    assert.equal(p.choices.length, 3); assert.ok(p.choices.some((c) => c.id === p.answer));
+  }
+  const t = o.probs[2];
+  assert.equal(t.top.ais.length, 3); assert.equal(t.choices.length, 3); // www·m·utm·끝 슬래시를 정리하면 AI 3곳이 같은 페이지
+  assert.ok(o.bet && o.bet.id === o.probs[0].answer);
+  const o2 = G.makeOp(mk([[shared, 'https://a1.com/1'], ['https://b1.com/1'], ['https://c1.com/1']]), 's'); // 함께 인용 2곳뿐 → 추적 대신 도청
+  assert.deepEqual(o2.probs.map((p) => p.type), ['tap', 'tap', 'tap']);
+  console.log('3분 작전 OK');
+}

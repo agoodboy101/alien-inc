@@ -97,6 +97,12 @@ D. 챕터제로 시즌 늘리기 ✅
 - 데이터 확인 스크립트 `scripts/analyze.js` (개발 서버를 켜고 `node scripts/analyze.js http://localhost:포트`): 스냅샷 밖 질문은 로컬 프록시로 받아 전체 질문 기준으로 계산, 화면엔 안 씀
 - 결과 다음 행동: 표지의 발견·보고서 브랜드마다 "다음 주에 오를까? 찍기"(main.js pickBtn → chPickId), 상자 끝 "투자해 보기 ▶"(브리핑·튜토리얼로), 챌린지 대기·결과 뒤에도 같은 버튼(개발 서버엔 파일 없어 안 보임, `npm run build` → `npx vite preview` 로 확인)
 
+## 완료: 2026-12-23 3분 작전 (표지 맨 위)
+- 도청(AI 답변 문장에서 브랜드 이름을 가린 3지선다) 2문제 → 출처 추적(같은 질문에 AI 3곳 이상이 함께 인용한 페이지 고르기) 1문제 → 다음 회차 오를까/내릴까 베팅 → 결과 카드(친구에게 보내기, 달력, 상금 들고 본편)
+- 문제는 `game.js` makeOp (같은 주·seed 면 같은 문제), 이름 가리기 maskBrand (어절째 가림, 가린 뒤 이름 앞 두 글자나 영문이 남으면 그 문장 안 씀). 추적할 질문이 없는 회차는 도청 문제로 대체
+- 데이터: 최신 회차 `loadNews` (신문 해독과 같은 캐시, 답변마다 질문 slug 표시). 시장은 config.op.markets (AI 시장 제외), 맞힌 문제당 config.op.reward 를 본편 시작 자금에 더함. 끝낸 작전은 localStorage `alien-op`, 다음 회차가 나오면 표지에서 적중 여부 표시
+- mock 데이터는 문장이 짧아 문제가 안 만들어짐 → `npm run build` 후 `npx vite preview` + API 차단(스냅샷 모드)로 확인
+
 ## 남은 작업 (우선순위 순)
 > **다음에 할 일은 `docs/upgrade-report.md` 9장 작업 순서를 먼저 본다** (그다음 `docs/next-steps.md`, 둘 다 로컬 전용)
 1. ~~citations 응답 모양 맞추기~~ ✅ → 2026-12-21 신문 해독을 `/questions/{slug}/results?week=` 로 교체, citations 는 이제 안 씀 (API_NOTES.md)

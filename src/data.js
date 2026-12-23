@@ -131,7 +131,7 @@ export function loadNews(market, week) {
   return (newsCache[k] ||= (async () => {
     if (IS_MOCK) return mockNews(market, week);
     const out = [];
-    for (const q of await loadQuestions(market)) out.push(...normalizeResults(await call(`/questions/${q.slug}/results`, { week }), week));
+    for (const q of await loadQuestions(market)) out.push(...normalizeResults(await call(`/questions/${q.slug}/results`, { week }), week).map((a) => ({ ...a, q: q.slug, qText: q.text }))); // 3분 작전이 질문별로 묶어 씀
     return out;
   })().catch((e) => { delete newsCache[k]; throw e; }));
 }
