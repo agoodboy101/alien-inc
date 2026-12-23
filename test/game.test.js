@@ -365,3 +365,19 @@ console.log('OK');
   assert.deepEqual(o2.probs.map((p) => p.type), ['tap', 'tap', 'tap']);
   console.log('3분 작전 OK');
 }
+
+// 커피 내기 링크: 주소 검사 + 최종 승자
+{
+  assert.deepEqual(G.parseVs('2026-12-20.2.up'), { week: '2026-12-20', score: 2, dir: 'up' });
+  for (const bad of ['', null, '2026-12-20.2', '2026-12-20.12.up', '2026-13-45.1.up', '2026-12-20.1.sideways', '<script>.1.up']) assert.equal(G.parseVs(bad), null);
+  assert.equal(G.vsParam('2026-12-20', 3, 'down'), '2026-12-20.3.down');
+  const raw = [{ key: 'm', weeks: ['W1', 'W2'], versions: ['7.1', '7.2'], brands: [{ id: 'a', scores: [100, 105], ranks: [2, 1] }] }];
+  const bet = { market: 'm', id: 'a' };
+  const r = G.judgeVs(raw, bet, 'W1', { score: 1, dir: 'up' }, { score: 2, dir: 'down' });
+  assert.deepEqual([r.me, r.friend, r.winner], [2, 2, 'tie']); // 나 1+적중 1, 친구 2+빗나감 0
+  assert.equal(G.judgeVs(raw, bet, 'W1', { score: 2, dir: 'up' }, { score: 2, dir: 'down' }).winner, 'me');
+  assert.equal(G.judgeVs(raw, bet, 'W2', { score: 2, dir: 'up' }, { score: 2, dir: 'down' }), null); // 다음 회차 아직 없음
+  raw[0].versions = ['4.3', '7.0'];
+  assert.ok(G.judgeVs(raw, bet, 'W1', { score: 2, dir: 'up' }, { score: 2, dir: 'down' }).void); // 방법론 버전이 바뀌면 채점 안 함
+  console.log('커피 내기 OK');
+}

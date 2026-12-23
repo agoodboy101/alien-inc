@@ -106,22 +106,31 @@ function challengeIcs(c) {
 }
 
 // ── 3분 작전 (표지 맨 위): 최신 회차 실제 AI 답변으로 도청 → 출처 추적 → 베팅 (문제는 game.js makeOp) ──
-const OP_KEY = 'alien-op'; // 끝낸 작전 { week, picks, ok, bet: {market,id,name,s0,rank,dir}, reward }
-const loadOpSave = () => { try { return JSON.parse(localStorage.getItem(OP_KEY)); } catch { return null; } };
-const saveOp = (o) => { try { localStorage.setItem(OP_KEY, JSON.stringify(o)); } catch { /* 저장 못 해도 진행 */ } };
+const OP_KEY = 'alien-op'; // 끝낸 작전, 측정 주별: { [week]: { week, picks, ok, bet: {market,id,name,s0,rank,dir}, reward } }
+const opSaves = () => { try { const x = JSON.parse(localStorage.getItem(OP_KEY)) || {}; return x.week ? { [x.week]: x } : x; } catch { return {}; } }; // 예전 모양(작전 1개)도 읽음
+const loadOpSave = (wk = op?.week) => opSaves()[wk] || null;
+const saveOp = (o) => { try { localStorage.setItem(OP_KEY, JSON.stringify({ ...opSaves(), [o.week]: o })); } catch { /* 저장 못 해도 진행 */ } };
+const opPrev = () => Object.values(opSaves()).filter((o) => o.week < op.week).sort((a, b) => (a.week < b.week ? 1 : -1))[0] || null;
 let op = null, opErr = '', opLoading = false, opRun = { i: 0, picks: [], shown: false }; // 지금 푸는 중인 상태
+// 커피 내기 링크로 들어왔으면 친구의 측정 주·점수·베팅 (game.js parseVs, 모양이 틀리면 무시하고 안내 한 줄)
+const vsRaw = new URLSearchParams(location.search).get('vs');
+let vs = G.parseVs(vsRaw), vsNote = vsRaw && !vs ? '잘못된 내기 링크라서 이번 주 작전으로 시작해요' : '';
+const DIR = { up: '상승', down: '하락' };
 const addDays = (wk, n) => { const d = new Date(wk + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 async function loadOp() {
   opLoading = true; opErr = '';
   try {
     const ms = [];
-    for (const m of st.raw.filter((x) => CONFIG.op.markets.includes(x.q))) { // 시장 하나씩 (분당 호출 제한)
-      const n = m.weeks.length - 1, wk = m.weeks[n], qs = {};
+    const mks = st.raw.filter((x) => CONFIG.op.markets.includes(x.q));
+    if (vs && mks.some((m) => !m.weeks.includes(vs.week))) { vsNote = `내기 링크의 회차(${vs.week}) 기록이 없어서 이번 주 작전으로 시작해요`; vs = null; }
+    for (const m of mks) { // 시장 하나씩 (분당 호출 제한). 내기 링크면 그 회차, 아니면 최신 회차
+      const n = vs ? m.weeks.indexOf(vs.week) : m.weeks.length - 1, wk = m.weeks[n], qs = {};
       for (const a of await loadNews(m, wk)) (qs[a.q] ||= { slug: a.q, text: a.qText, answers: [] }).answers.push(a);
       ms.push({ key: m.key, label: m.label, week: wk, qs: Object.values(qs),
         brands: m.brands.filter((b) => b.scores[n] != null).map((b) => ({ id: b.id, name: b.name, score: b.scores[n], rank: b.ranks[n] })) });
     }
     op = G.makeOp(ms);
+    if (vs && op && vs.score > op.probs.length) { vsNote = '잘못된 내기 링크라서 점수 비교는 빼고 시작해요'; vs = null; }
   } catch (e) { console.warn('3분 작전 불러오기 실패', e); opErr = e.message || '알 수 없는 오류'; }
   opLoading = false;
   if (screen === 'title') render();
@@ -135,10 +144,19 @@ function opPastLine(o) {
   const win = o.bet.dir === 'up' ? res.s1 > res.s0 : res.s1 < res.s0;
   return `<p>${esc(o.week)} 작전: <b>${esc(o.bet.name)}</b> ${dir}에 걸었다 → 점수 ${res.s0} → ${res.s1} (${res.week1}) <b class="${win ? 'g' : 'r'}">${win ? '적중!' : '빗나감'}</b></p>`;
 }
+// 내기 비교: 나 vs 링크를 보낸 친구. 다음 회차가 나오면 최종 승자 (점수 = 맞힌 문제 + 베팅 적중 1점, game.js judgeVs)
+function vsLine(saved) {
+  const n = op.probs.length, me = { score: saved.ok.filter(Boolean).length, dir: saved.bet.dir };
+  const r = G.judgeVs(st.raw, saved.bet, op.week, me, vs);
+  const base = `<p class="op-vs">나 ${me.score}/${n} · 친구 ${vs.score}/${n} · 베팅: 나 ${DIR[me.dir]}, 친구 ${DIR[vs.dir]}</p>`;
+  if (!r) return base + `<p class="dim">최종 승자는 ${esc(addDays(op.week, 7))} 회차 측정 뒤 이 링크를 다시 열면 공개 (점수 = 맞힌 문제 + 베팅 적중 1점)</p>`;
+  if (r.void) return base + '<p>이번 내기는 무효: 다음 회차에 순위 밖이거나 방법론 버전이 바뀌어 채점할 수 없어요</p>';
+  return base + `<p>${esc(saved.bet.name)} 점수 ${r.s0} → ${r.s1} (${esc(r.week1)}): 나 ${r.me}점 · 친구 ${r.friend}점</p><p class="op-sum"><b class="${r.winner === 'me' ? 'g' : r.winner === 'friend' ? 'r' : ''}">${r.winner === 'me' ? '커피는 친구가 산다!' : r.winner === 'friend' ? '커피는 내가 산다…' : '무승부! 커피는 반반'}</b></p>`;
+}
 const aiNm = (m) => esc(CONFIG.aiNames[m] || m.split('/').pop());
 function opBox() {
   const head = `<h2>${ico('hud-headset')} 3분 작전: AI가 실제로 한 말을 엿듣고, 출처를 추적하고, 다음 주 순위에 건다</h2>`;
-  const saved = loadOpSave(), past = saved && op && saved.week !== op.week ? opPastLine(saved) : '';
+  const saved = op && loadOpSave(), prev = op && !vs && opPrev(), past = (prev ? opPastLine(prev) : '') + (vsNote ? `<p class="dim">${esc(vsNote)}</p>` : '');
   if (opLoading || (!op && !opErr)) return `<div class="challenge op">${head}<p class="dim">AI 답변 도청 중...</p></div>`;
   if (opErr) return `<div class="challenge op">${head}<p class="r">AI 답변을 받아오지 못했어요 (${esc(opErr)})</p><button data-act="opRetry">다시 시도</button></div>`;
   if (!op) return '';
@@ -148,16 +166,17 @@ function opBox() {
     const taps = op.probs.filter((p) => p.type === 'tap'), tapOk = saved.ok.filter((x, i) => op.probs[i].type === 'tap' && x).length;
     const tr = op.probs.findIndex((p) => p.type === 'track');
     return `<div class="challenge op">${head}
-      <p class="op-sum"><b>도청 ${tapOk}/${taps.length}${tr >= 0 ? `, 추적 ${saved.ok[tr] ? '성공' : '실패'}` : ''}. ${esc(saved.bet.name)} ${saved.bet.dir === 'up' ? '상승' : '하락'}에 걸었다.</b> 결과는 ${esc(addDays(op.week, 7))} 회차 측정 뒤 공개.</p>
-      <div class="op-acts"><button class="big" data-act="opShare">친구에게 보내기</button>
+      <p class="op-sum"><b>도청 ${tapOk}/${taps.length}${tr >= 0 ? `, 추적 ${saved.ok[tr] ? '성공' : '실패'}` : ''}. ${esc(saved.bet.name)} ${saved.bet.dir === 'up' ? '상승' : '하락'}에 걸었다.</b>${G.judgeChallenge(st.raw, { market: saved.bet.market, id: saved.bet.id, week: op.week }) ? '' : ` 결과는 ${esc(addDays(op.week, 7))} 회차 측정 뒤 공개.`}</p>
+      ${vs ? vsLine(saved) : G.judgeChallenge(st.raw, { market: saved.bet.market, id: saved.bet.id, week: op.week }) ? opPastLine(saved) : ''}
+      <div class="op-acts"><button class="big" data-act="opShare">커피 내기 링크 보내기</button>
       <button data-act="opCal">결과 나오는 날 달력에 넣기</button>
       <button data-act="opPlay">상금 ${won(saved.reward)} 들고 본편 시작 ▶</button></div>
       ${past}<p class="dim">${esc(op.week)} 측정 GenRank 데이터 · AI 추천 점수는 품질·판매 순위가 아닙니다</p></div>`;
   }
-  const i = opRun.i;
+  const i = opRun.i, dare = vs ? `<p class="op-vs">친구의 도전장 (${esc(vs.week)} 작전): ${vs.score}/${op.probs.length} 맞히고 <b>${esc(op.bet.name)}</b> ${DIR[vs.dir]}에 걸었다. 같은 문제로 붙어 보자!</p>` : '';
   if (i >= op.probs.length) { // 베팅
     const b = op.bet;
-    return `<div class="challenge op">${head}<p class="dim">${total}/${total} 베팅 (게임 돈만 씀)</p>
+    return `<div class="challenge op">${head}${dare}<p class="dim">${total}/${total} 베팅 (게임 돈만 씀)</p>
       <p><b>${esc(b.name)}</b>의 AI 추천 점수(지금 ${b.s0}, ${b.rank}위)가 다음 측정(${esc(addDays(op.week, 7))} 회차)에서?</p>
       <div class="op-acts"><button class="big" data-act="opBet" data-v="up">오른다 ▲</button> <button class="big" data-act="opBet" data-v="down">내린다 ▼</button></div>${past}</div>`;
   }
@@ -174,7 +193,7 @@ function opBox() {
       <div class="op-choices">${p.choices.map((c, k) => btn(c, k, esc(c.name))).join('')}</div>`
     : `<p class="dim">${i + 1}/${total} 출처 추적 · ${esc(p.label)}</p><p>"${esc(p.qText)}"에 답한 AI ${p.answers}곳이 근거로 인용한 페이지들이다. 이번 주 <b>가장 많은 AI가 함께 인용한</b> 페이지는?</p>
       <div class="op-choices">${p.choices.map((c, k) => btn(c, k, c.title && c.title !== c.domain ? `${esc(c.title.slice(0, 60))}<br><small>${esc(c.domain)}</small>` : esc(c.domain))).join('')}</div>`;
-  return `<div class="challenge op">${head}${body}${reveal}${shown ? '<p class="then"><button class="big" data-act="opNext">다음 ▶</button></p>' : ''}${past}</div>`;
+  return `<div class="challenge op">${head}${dare}${body}${reveal}${shown ? '<p class="then"><button class="big" data-act="opNext">다음 ▶</button></p>' : ''}${past}</div>`;
 }
 // 결과 날 달력 알림: 기존 챌린지 .ics 를 같이 씀
 const opIcs = (o) => challengeIcs({ week: o.week, id: o.bet.id, name: o.bet.name });
@@ -713,9 +732,11 @@ app.addEventListener('click', (e) => {
   else if (act === 'opCal') { const o = loadOpSave(); if (o) opIcs(o); return; }
   else if (act === 'opPlay') screen = 'briefing';
   else if (act === 'opShare') {
-    const o = loadOpSave(), text = `에일리언 주식회사 3분 작전: ${o.bet.name} ${o.bet.dir === 'up' ? '상승' : '하락'}에 걸었다. AI 답변 도청해 보고 너도 걸어 봐`;
-    if (navigator.share) navigator.share({ text, url: location.origin + '/' }).catch(() => {});
-    else { navigator.clipboard?.writeText(`${text} ${location.origin}/`).catch(() => {}); return say('링크 복사 완료!'); }
+    const o = loadOpSave(), n = op.probs.length, score = o.ok.filter(Boolean).length;
+    const url = `${location.origin}/?vs=${G.vsParam(o.week, score, o.bet.dir)}`;
+    const text = `에일리언 주식회사 3분 작전 (${o.week}): 나는 ${score}/${n} 맞히고 ${o.bet.name} ${DIR[o.bet.dir]}에 걸었다. 같은 문제로 붙자, 지는 사람이 커피 사기`;
+    if (navigator.share) navigator.share({ text, url }).catch(() => {});
+    else { navigator.clipboard?.writeText(`${text} ${url}`).catch(() => {}); return say('내기 링크 복사 완료!'); }
     return;
   }
   else if (act === 'toMarket') { screen = screen === 'report' && st.lastReport.reform ? 'reform' : 'market'; if (screen === 'market') startClock(); }

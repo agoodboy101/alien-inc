@@ -646,3 +646,19 @@ export function makeOp(ms, seed = '') {
   const t0 = probs.find((p) => p.type === 'tap'), bm = t0 && ms.find((m) => m.key === t0.market), bb = bm?.brands.find((x) => x.id === t0.answer);
   return { week, probs, bet: bb ? { market: bm.key, id: bb.id, name: bb.name, s0: bb.score, rank: bb.rank } : null };
 }
+
+// ── 커피 내기 링크: ?vs=2026-12-20.2.up (측정 주.맞힌 문제 수.베팅 방향). 이름 등 개인정보는 안 담음 ──
+// 주소 값은 누구나 고칠 수 있으니 친구끼리 하는 내기용으로만 쓰고, 모양이 틀리면 null (화면이 깨지지 않게)
+export function parseVs(v) {
+  const m = /^(\d{4}-\d{2}-\d{2})\.(\d)\.(up|down)$/.exec(v || '');
+  return m && !isNaN(Date.parse(m[1])) ? { week: m[1], score: Number(m[2]), dir: m[3] } : null;
+}
+export const vsParam = (week, score, dir) => `${week}.${score}.${dir}`;
+// 최종 승자: 점수 = 맞힌 문제 + 베팅 적중 1점. 다음 회차가 아직 없으면 null, 채점 불가(순위 밖·방법론 버전 바뀜)면 { void }
+export function judgeVs(raw, bet, week, me, friend) {
+  const res = judgeChallenge(raw, { market: bet.market, id: bet.id, week });
+  if (!res || res.void) return res;
+  const hit = (dir) => (dir === 'up' ? res.s1 > res.s0 : res.s1 < res.s0);
+  const a = me.score + (hit(me.dir) ? 1 : 0), b = friend.score + (hit(friend.dir) ? 1 : 0);
+  return { ...res, me: a, friend: b, meHit: hit(me.dir), friendHit: hit(friend.dir), winner: a > b ? 'me' : a < b ? 'friend' : 'tie' };
+}
