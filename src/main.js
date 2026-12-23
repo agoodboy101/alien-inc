@@ -387,7 +387,7 @@ function quizPanel() {
 function guide() {
   if (!tutorial) return '';
   const step = !st.selected ? '① 가운데 브랜드 카드 하나를 눌러라.'
-    : !Object.keys(st.unlocked).length ? '② 오른쪽 도청 장치에서 차트의 <b>추세선</b>을 보고, 추가 도청도 하나 열어봐라.'
+    : !Object.keys(st.unlocked).length ? `② ${matchMedia('(max-width: 900px)').matches ? '아래로 내려가' : '오른쪽'} <b>도청 장치</b>에서 차트의 <b>추세선</b>을 보고, 추가 도청도 하나 열어봐라.`
     : !Object.keys(st.pos).length ? '③ 오를 것 같으면 수량을 정하고 <b>매수</b>!'
     : '④ 준비 끝. 아래 <b>다음 회차로</b>를 눌러 결과를 보자.';
   return `<b>신입 교육</b><br>${step}`;

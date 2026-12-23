@@ -262,6 +262,7 @@ td .ico { width: 24px; height: 24px; }
   .toast { bottom: 88px; }
   .mute { position: absolute; top: 8px; bottom: auto; right: 8px; } /* 머리글 오른쪽 위. 고정하면 스크롤할 때 시장 탭을 가려서 같이 올라가게 둔다 */
   .skip { position: absolute; right: 88px; } /* 소리 버튼(약 70px) 왼쪽에 겹치지 않게 */
+  body:has(header) .skip { top: 54px; right: 8px; } /* 거래소는 로고 끝을 가려서 "연습 회차" 줄 오른쪽으로 */
   .snap-badge { position: static; display: block; width: fit-content; margin: 8px auto; } /* 고정하면 버튼·글자를 가려서 맨 아래 흐름으로 */
   .cover .logo { margin-top: 40px; } /* 오른쪽 위 소리 버튼 아래로 */
   .challenge { padding: 10px 12px; }
