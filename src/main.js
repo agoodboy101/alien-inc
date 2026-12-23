@@ -1,6 +1,6 @@
 // 화면 (HTML 문자열로 그리고, 클릭은 data-act 로 처리)
 import { CONFIG } from './config.js';
-import { loadMarkets, loadNews, loadAiAnswers, IS_MOCK, snapshot, genrankUrl } from './data.js';
+import { loadMarkets, loadNews, loadAiAnswers, IS_MOCK, snapshot, genrankUrl, useSnapshot, STATE } from './data.js';
 import * as G from './game.js';
 import { sfx, bgm, muted, toggleMute } from './sfx.js';
 import storyImg from '../assets/story-intro.webp';
@@ -111,14 +111,16 @@ const opSaves = () => { try { const x = JSON.parse(localStorage.getItem(OP_KEY))
 const loadOpSave = (wk = op?.week) => opSaves()[wk] || null;
 const saveOp = (o) => { try { localStorage.setItem(OP_KEY, JSON.stringify({ ...opSaves(), [o.week]: o })); } catch { /* 저장 못 해도 진행 */ } };
 const opPrev = () => Object.values(opSaves()).filter((o) => o.week < op.week).sort((a, b) => (a.week < b.week ? 1 : -1))[0] || null;
-let op = null, opErr = '', opLoading = false, opRun = { i: 0, picks: [], shown: false }; // 지금 푸는 중인 상태
+let op = null, opErr = '', opLoading = false, opSlow = false, opId = 0, opRun = { i: 0, picks: [], shown: false }; // 지금 푸는 중인 상태
 // 커피 내기 링크로 들어왔으면 친구의 측정 주·점수·베팅 (game.js parseVs, 모양이 틀리면 무시하고 안내 한 줄)
 const vsRaw = new URLSearchParams(location.search).get('vs');
 let vs = G.parseVs(vsRaw), vsNote = vsRaw && !vs ? '잘못된 내기 링크라서 이번 주 작전으로 시작해요' : '';
 const DIR = { up: '상승', down: '하락' };
 const addDays = (wk, n) => { const d = new Date(wk + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 async function loadOp() {
-  opLoading = true; opErr = '';
+  const my = ++opId; // 저장된 기록으로 다시 부르면 늦게 끝난 예전 요청은 버린다
+  opLoading = true; opErr = ''; opSlow = false;
+  const t = setTimeout(() => { if (my === opId && opLoading) { opSlow = true; if (screen === 'title') render(); } }, CONFIG.slowMs);
   try {
     const ms = [];
     const mks = st.raw.filter((x) => CONFIG.op.markets.includes(x.q));
@@ -129,9 +131,12 @@ async function loadOp() {
       ms.push({ key: m.key, label: m.label, week: wk, qs: Object.values(qs),
         brands: m.brands.filter((b) => b.scores[n] != null).map((b) => ({ id: b.id, name: b.name, score: b.scores[n], rank: b.ranks[n] })) });
     }
+    if (my !== opId) return;
     op = G.makeOp(ms);
+    if (STATE === 'pending' && op && !loadOpSave()) saveOp({ week: op.week, picks: op.probs.map(() => 0), ok: op.probs.map(() => true), bet: { ...op.bet, dir: 'up' }, reward: 0 }); // 미리보기: 끝낸 작전처럼
     if (vs && op && vs.score > op.probs.length) { vsNote = '잘못된 내기 링크라서 점수 비교는 빼고 시작해요'; vs = null; }
-  } catch (e) { console.warn('3분 작전 불러오기 실패', e); opErr = e.message || '알 수 없는 오류'; }
+  } catch (e) { if (my !== opId) return; console.warn('3분 작전 불러오기 실패', e); opErr = e.message || '알 수 없는 오류'; }
+  clearTimeout(t);
   opLoading = false;
   if (screen === 'title') render();
 }
@@ -157,9 +162,9 @@ const aiNm = (m) => esc(CONFIG.aiNames[m] || m.split('/').pop());
 function opBox() {
   const head = `<h2>${ico('hud-headset')} 3분 작전 <small class="dim">도청 → 출처 추적 → 베팅</small></h2>`;
   const saved = op && loadOpSave(), prev = op && !vs && opPrev(), past = (prev ? opPastLine(prev) : '') + (vsNote ? `<p class="dim">${esc(vsNote)}</p>` : '');
-  if (opLoading || (!op && !opErr)) return `<div class="challenge op">${head}<p class="dim">AI 답변 도청 중...</p></div>`;
+  if (opLoading) return `<div class="challenge op">${head}<p class="dim">AI 답변 도청 중...</p>${opSlow ? '<p>통신 상태 나쁨. 저장된 기록으로 먼저 시작할까?</p><p class="then"><button class="big" data-act="opSnap">저장된 기록으로 시작</button></p>' : ''}</div>`;
   if (opErr) return `<div class="challenge op">${head}<p class="r">AI 답변을 받아오지 못했어요 (${esc(opErr)})</p><button data-act="opRetry">다시 시도</button></div>`;
-  if (!op) return '';
+  if (!op) return `<div class="challenge op">${head}<p><b>이번 주 감청 기록 없음</b></p><p class="dim">${esc(G.challengeWeek(st.raw))} 측정 AI 답변에서 문제를 만들 문장을 찾지 못했어요. 다음 측정이 나오면 새 작전이 열려요.</p><p class="then"><button data-act="toBriefing">본편에서 지난 회차로 투자하기 ▶</button></p></div>`;
   const total = op.probs.length + 1;
   // 이번 주 작전을 이미 끝냄 → 결과 카드
   if (saved && saved.week === op.week) {
@@ -434,7 +439,7 @@ function viewMarket() {
             <span class="bc-rank">${rk(b.ranks?.[st.turn])}</span>${ico(m.img)}<b class="bc-name">${esc(b.name)}</b>
             <span class="bc-price">${p.toLocaleString()}</span><span class="${d > 0 ? 'g' : d < 0 ? 'r' : ''}">${d > 0 ? '▲' : d < 0 ? '▼' : '-'} ${Math.abs(d).toFixed(1)}%</span>
             <span class="bc-meta">${q ? `보유 ${q > 0 ? q : `공매도 ${-q}`}주 · ` : ''}${riskBadge(m.key, b.id)}</span></div>`;
-        }).join('') || `<p class="dim">이번 회차 ${esc(market().name)} 순위 데이터가 비어 있어요. 다른 시장 탭을 눌러 보세요.</p>`}</div>
+        }).join('') || `<p><b>이번 회차 감청 기록 없음</b></p><p class="dim">${esc(market().name)} 순위 데이터가 비어 있어요.</p><p>${st.markets.filter((x) => x.key !== st.current).map((x) => `<button data-act="tab" data-key="${esc(x.key)}">${esc(x.name)} 보기</button>`).join(' ')}</p>`}</div>
         <details class="fulltable"><summary>전체 순위표 보기 (점수·GenRank 링크)</summary>
         <table class="mkt">
           <tr><th>순위</th><th>브랜드</th><th>점수</th><th>주가</th><th>전 회차 대비</th><th>보유</th></tr>
@@ -580,7 +585,7 @@ async function shareCard() {
 // ── 그리기 ──
 function render() {
   const views = { title: viewTitle, story: () => viewStory(), storyEnd: () => viewStory(true), briefing: viewBriefing, market: viewMarket, report: viewReport, reform: viewReform, reveal: viewReveal, ending: viewEnding };
-  if (screen === 'loading') app.innerHTML = `<section class="center"><p>${error ? `데이터를 불러오지 못했어요: ${esc(error)}</p><button class="big" data-act="retry">다시 시도</button><p class="dim">계속 안 되면 잠시 뒤 다시 와 주세요.` : `${ico('hud-headset')} 지구 AI 도청 장치 연결 중...</p>${slow ? '<p class="dim">응답이 늦어지고 있어요. GenRank 서버와 연결 중이니 조금만 기다려 주세요…</p>' : ''}<p>`}</p></section><footer>측정 주: 불러오는 중 · 출처: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a></footer>`;
+  if (screen === 'loading') app.innerHTML = `<section class="center"><p>${error ? `데이터를 불러오지 못했어요: ${esc(error)}</p><button class="big" data-act="retry">다시 시도</button><p class="dim">계속 안 되면 잠시 뒤 다시 와 주세요.` : `${ico('hud-headset')} 지구 AI 도청 장치 연결 중...</p>${slow ? '<p>통신 상태 나쁨. 저장된 기록으로 먼저 시작할까?</p><button class="big" data-act="useSnap">저장된 기록으로 시작</button><p class="dim">GenRank 실제 응답을 저장해 둔 것(스냅샷)이에요. 기다리면 최신 데이터로 계속 연결돼요.</p>' : ''}<p>`}</p></section><footer>측정 주: 불러오는 중 · 출처: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a></footer>`;
   app.className = tutorial ? 'tuto' : '';
   if (screen !== 'loading') app.innerHTML = views[screen]() + (tutorial || screen === 'briefing' ? '<button class="skip" data-act="skip">튜토리얼 건너뛰기 ✕</button>' : '')
     + `<button class="mute" data-act="mute" aria-label="효과음 켜기/끄기">${muted ? '♪ OFF' : '♪ ON'}</button>`
@@ -722,6 +727,8 @@ app.addEventListener('click', (e) => {
   if (!['buy', 'sell', 'unlock', 'land', 'endSkip', 'upg'].includes(act)) sfx('click'); // 이 다섯은 아래에서 결과에 맞는 소리
   if (act === 'mute') { const off = toggleMute(); el.textContent = off ? '♪ OFF' : '♪ ON'; bgm(!off && screen !== 'ending'); return; } // 다시 그리지 않음 (엔딩 연출 보호)
   if (act === 'retry') return boot();
+  if (act === 'useSnap') { useSnapshot(); return boot(); }
+  if (act === 'opSnap') { useSnapshot(); return loadOp(); }
   if (act === 'retryPanel') return render();
   bgm(prev !== 'ending'); // 첫 클릭에 음악 시작 (브라우저가 그 전엔 소리를 막음), 엔딩에선 팡파르만
   if (act === 'start') screen = 'story';
@@ -807,18 +814,21 @@ app.addEventListener('click', (e) => {
 });
 
 // ── 시작 ──
-// 처음 데이터 불러오기: 실패하면 다시 시도 버튼, 8초 넘게 걸리면 안내 (빈 데이터로 게임을 못 만들어도 같은 화면)
+// 처음 데이터 불러오기: 실패하면 다시 시도 버튼, config.slowMs 넘게 걸리면 '저장된 기록으로 시작' 버튼 (빈 데이터로 게임을 못 만들어도 같은 화면)
+let bootId = 0; // 저장된 기록으로 다시 시작하면 늦게 끝난 예전 불러오기는 버린다
 function boot() {
+  const my = ++bootId;
   error = ''; slow = false; screen = 'loading'; render();
-  const t = setTimeout(() => { slow = true; if (screen === 'loading' && !error) render(); }, 8000);
+  const t = setTimeout(() => { slow = true; if (screen === 'loading' && !error && my === bootId) render(); }, CONFIG.slowMs);
   loadMarkets()
     .then((markets) => {
+      if (my !== bootId) return;
       st = G.newGame(markets); screen = 'title'; loadOp();
       // 테스트용 (mock 전용): ?ending=wolf 처럼 주소에 붙이면 그 엔딩 화면으로 바로 간다. 실제 데이터에선 무시
       const end = IS_MOCK && new URLSearchParams(location.search).get('ending');
       if (end && ENDINGS[end]) { st.ending = end; if (end === 'conquer') st.land = 100; saveDex(end); screen = 'ending'; }
     })
-    .catch((e) => { console.error(e); error = e.message || '알 수 없는 오류'; })
-    .finally(() => { clearTimeout(t); render(); });
+    .catch((e) => { if (my !== bootId) return; console.error(e); error = e.message || '알 수 없는 오류'; })
+    .finally(() => { clearTimeout(t); if (my === bootId) render(); });
 }
 boot();

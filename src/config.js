@@ -25,6 +25,7 @@ export const CONFIG = {
   aiNames: { 'openai/gpt-6-luna': 'ChatGPT', 'anthropic/claude-haiku-5.5': 'Claude', 'google/gemini-3.6-flash': 'Gemini 3.6', 'google/gemini-3.5-flash-lite': 'Gemini 3.5 Lite',
   'serpapi/bing-copilot': 'Bing Copilot', 'serpapi/google-ai-mode': '구글 AI 모드', 'serpapi/google-ai-overview': '구글 AI 개요', 'serpapi/naver-ai-mode': '네이버 AI 탭', 'serpapi/naver-ai-overview': '네이버 AI 브리핑' }, // 화면에 쓰는 AI 이름 (게임·정적 페이지 공용)
   boomPnl: 500, // 정산 주식 손익이 +이 이상이면 폭등 연출(흔들림+환호), -이 이하면 폭락 연출(좌절)
+  slowMs: 3000, // 처음 불러오기·3분 작전이 이 시간(ms) 넘게 걸리면 '통신 상태 나쁨, 저장된 기록으로 먼저 시작할까?' 버튼
   slowPanelMs: 5000, // 도청 패널(AI별 추천·신문 해독)이 이 시간(ms) 넘게 로딩 중이면 '응답이 늦어지고 있어요' 안내
   aiCalmRate: 0.6, // AI 전체 추천률이 이 이상이면 "잔잔한 편" 표시
   // 엔딩: 시즌 끝에 priority 순서대로 처음 맞는 것 (game.js pickEnding). 파산·라이벌 승리는 그 즉시, 지구 100%는 사는 순간

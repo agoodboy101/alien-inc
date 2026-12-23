@@ -117,6 +117,18 @@ GenRank API가 에러를 내거나 호출 한도를 넘으면(429), 게임은 �
 - 새로 만들기: `npm run snapshot` (`.env`에 키 필요). `npm start`의 디스크 캐시(하루 이내)에 있는 응답을 먼저 쓰고, 없는 것만 GenRank에 요청합니다 (분당 10회 제한에 맞춰 7초 간격, 시장 3개 기준 최대 약 100회).
 - 데이터가 새로 나오면(매주) 스냅샷을 다시 만들고(검색용 정적 페이지·공유 그림도 같이) 배포하면 됩니다.
 
+## 느림·에러·빈 결과 화면
+네 가지 상태를 실제 화면으로 만들어 두었습니다. 개발 서버(`npm start`)에서 주소 끝에 `?state=slow`, `?state=error`, `?state=empty`, `?state=pending`을 붙이면 바로 볼 수 있습니다 (배포판에서는 무시됨).
+
+| 상태 | 화면 | 코드 | 스크린샷 |
+| --- | --- | --- | --- |
+| 응답이 3초 넘게 늦음 | "통신 상태 나쁨. 저장된 기록으로 먼저 시작할까?" + **저장된 기록으로 시작** 버튼. 누르면 이후 요청은 스냅샷부터 쓰고, 늦게 끝난 예전 요청은 버림 | `src/main.js` boot·loadOp (기준 `config.slowMs`), `src/data.js` useSnapshot | [state-slow.png](docs/state-slow.png) |
+| API 에러, 429 | 스냅샷으로 자동 전환 + `스냅샷 모드 · 측정 주` 배지 | `src/data.js` call·fromSnapshot | [state-error.png](docs/state-error.png) |
+| 결과가 비어 있음 | "이번 주 감청 기록 없음" + 본편 버튼 (3분 작전), 거래소는 다른 시장 버튼, 도청 패널은 "빈 결과: …" 안내 | `src/main.js` opBox·viewMarket·fillAiVotes | [state-empty.png](docs/state-empty.png) |
+| 내기 결과가 아직 없음 | 다음 측정 예정일 + 달력에 넣기(.ics) 버튼, 내기 링크는 "최종 승자는 ○○ 측정 뒤 공개" | `src/main.js` opBox·vsLine | [state-pending.png](docs/state-pending.png) |
+
+<img src="docs/state-slow.png" alt="느린 응답 화면" width="190"> <img src="docs/state-empty.png" alt="빈 결과 화면" width="190"> <img src="docs/state-pending.png" alt="내기 결과 대기 화면" width="190">
+
 ## 기술
 - 순수 HTML/CSS/JavaScript + Vite (프레임워크 없음)
 - `api/genrank.js` Vercel 서버 함수: API 키 보호, 허용 경로만 호출, CDN 캐시

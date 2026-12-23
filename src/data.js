@@ -8,7 +8,11 @@ export const IS_MOCK = import.meta.env?.VITE_MOCK === '1';
 // 스냅샷 모드: API 가 에러·호출 한도 초과(429)면 public/snapshot/ 의 저장본(실제 응답 원문, npm run snapshot)으로 자동 전환
 // snapshot = 전환됐으면 { week: 스냅샷의 최신 측정 주 }, 아니면 null (화면 배지용)
 export let snapshot = null;
-let snapIndex = null;
+let snapIndex = null, forceSnap = false;
+// 느린 통신에서 사용자가 '저장된 기록으로 시작'을 누르면: 이후 호출은 스냅샷부터 (스냅샷에 없는 요청만 API)
+export const useSnapshot = () => { forceSnap = true; };
+// 상태 미리보기 (개발 서버 전용): ?state=slow(응답 5초 지연) | error(API 429 → 스냅샷 자동 전환) | empty(AI 답변 빈 결과) | pending(내기 결과 대기)
+export const STATE = import.meta.env?.DEV ? new URLSearchParams(location.search).get('state') : null;
 async function fromSnapshot(qs) {
   snapIndex ||= fetch('/snapshot/index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const ix = await snapIndex, f = ix?.files?.[qs.toString()];
@@ -22,7 +26,9 @@ async function fromSnapshot(qs) {
 
 async function call(path, params = {}) {
   const qs = new URLSearchParams({ path, language: 'ko', ...params });
-  const res = await fetch(`/api/genrank?${qs}`).catch((e) => ({ ok: false, status: 0, headers: new Headers(), json: async () => ({ error: e.message }) }));
+  if (forceSnap) { const snap = await fromSnapshot(qs); if (snap) return snap; }
+  if (STATE === 'slow') await new Promise((r) => setTimeout(r, 5000));
+  const res = STATE === 'error' ? { ok: false, status: 429, headers: new Headers(), json: async () => ({ error: '호출 한도 초과 (미리보기)' }) } : await fetch(`/api/genrank?${qs}`).catch((e) => ({ ok: false, status: 0, headers: new Headers(), json: async () => ({ error: e.message }) }));
   const body = await res.json().catch(() => ({}));
   const left = res.headers.get('x-quota-remaining'), month = res.headers.get('x-quota-month-remaining'); // KST 하루 · KST 월 남은 호출 (배포판에서만 옴)
   if (!res.ok) {
@@ -130,6 +136,7 @@ export function loadNews(market, week) {
   const k = `${market.key}:${week}`;
   return (newsCache[k] ||= (async () => {
     if (IS_MOCK) return mockNews(market, week);
+    if (STATE === 'empty') return [];
     const out = [];
     for (const q of await loadQuestions(market)) out.push(...normalizeResults(await call(`/questions/${q.slug}/results`, { week }), week).map((a) => ({ ...a, q: q.slug, qText: q.text }))); // 3분 작전이 질문별로 묶어 씀
     return out;

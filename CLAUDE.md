@@ -111,6 +111,11 @@ D. 챕터제로 시즌 늘리기 ✅
 - 본문 16px, 폰 버튼 48px, 픽셀 아이콘 24/32/40px + pixelated. 이모지 icon 필드 삭제(config.markets, events.js). 표지 하단 출처 줄은 최신 회차 표시
 - 공유 그림(public/og)은 예전 색으로 찍혀 있음 → 마감 전 스냅샷 갱신 때 같이 다시 찍기
 
+## 완료: 2026-12-23 안정성 화면 4종
+- 느림(config.slowMs 3초): 처음 불러오기·3분 작전에 "저장된 기록으로 시작" 버튼 → data.js useSnapshot (이후 요청은 스냅샷부터), boot·loadOp 는 번호(bootId·opId)로 늦게 끝난 예전 요청을 버림
+- 에러·429: 스냅샷 자동 전환 + 배지 / 빈 결과: "감청 기록 없음" + 다른 시장·본편 버튼 / 내기 대기: 예정일 + 달력
+- 미리보기: 개발 서버에서만 `?state=slow|error|empty|pending` (data.js STATE). 스크린샷 docs/state-*.png, README "느림·에러·빈 결과 화면"
+
 ## 남은 작업 (우선순위 순)
 > **다음에 할 일은 `docs/upgrade-report.md` 9장 작업 순서를 먼저 본다** (그다음 `docs/next-steps.md`, 둘 다 로컬 전용)
 1. ~~citations 응답 모양 맞추기~~ ✅ → 2026-12-21 신문 해독을 `/questions/{slug}/results?week=` 로 교체, citations 는 이제 안 씀 (API_NOTES.md)
