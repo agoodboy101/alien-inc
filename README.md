@@ -2,8 +2,6 @@
 
 ### [▶ 플레이하기](https://alien-inc-game.vercel.app)
 
-재밌었다면 오른쪽 위 **Star(★)** 로 응원해 주세요. 공모전 심사에 반영됩니다.
-
 ![게임 화면 (PC)](docs/screenshot.png)
 
 <img src="docs/screenshot-mobile.png" alt="게임 화면 (모바일)" width="260">
