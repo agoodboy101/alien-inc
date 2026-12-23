@@ -19,6 +19,7 @@ GenRank.com 개발·영상 공모전 2027 (개발 부문) 출품작. 마감 2027
 - `assets/*.webp` 그림 (main.js 에서 `IMG['이름']` 으로 꺼내 씀)
 - `api/genrank.js` Vercel 서버 함수: API 키 보관, 허용 경로만 프록시, CDN 캐시
 - `scripts/prerender.js` 검색 노출용 정적 페이지 (npm run build 끝에 실행): public/snapshot 으로 /market·/brand·/question 페이지, 첫 화면 메타·본문, robots.txt, sitemap.xml, og.png 생성. 새 API 호출 없음
+- `scripts/check-meta.js` npm run build 마지막에 실행: 모든 정적 페이지의 title·description·og:image·og:url 이 비지 않고 서로 다른지, og:image 파일이 있는지 검사 (틀리면 빌드 실패 → Vercel 배포도 안 됨)
 - `scripts/og.js` 페이지별 공유 그림(public/og/*.jpg, 로컬 크롬): npm run build → npx vite preview → npm run og → npm run build. 스냅샷을 새로 받으면 같이 다시
 - `test/game.test.js` 검사 (`npm test`), `test/balance.js` 밸런스 시뮬레이터
 - `API_NOTES.md` 우리가 쓰는 API 요약. `docs/genrank-openapi.json`(전체 명세), `docs/genrank-api.md` 는 로컬에만 (커밋 제외)
@@ -109,7 +110,7 @@ D. 챕터제로 시즌 늘리기 ✅
 - 3분 작전 = 기록지(테이프·검은 칸·정답 도장 .stamp-mark). 표지의 발견·보고서·챌린지·도감은 "자료실" 접는 서랍(main.js fileTab)
 - 거래소: 브랜드 카드(.bcards: 순위·주가·등락·보유·위험도)가 기본, 전체 순위표는 "전체 순위표 보기" 안. 카드는 Enter/Space 로도 선택
 - 본문 16px, 폰 버튼 48px, 픽셀 아이콘 24/32/40px + pixelated. 이모지 icon 필드 삭제(config.markets, events.js). 표지 하단 출처 줄은 최신 회차 표시
-- 공유 그림(public/og)은 예전 색으로 찍혀 있음 → 마감 전 스냅샷 갱신 때 같이 다시 찍기
+- 공유 그림(public/og)은 2026-12-23 새 색으로 다시 찍음 (/report/ 포함 53개)
 
 ## 완료: 2026-12-23 안정성 화면 4종
 - 느림(config.slowMs 3초): 처음 불러오기·3분 작전에 "저장된 기록으로 시작" 버튼 → data.js useSnapshot (이후 요청은 스냅샷부터), boot·loadOp 는 번호(bootId·opId)로 늦게 끝난 예전 요청을 버림

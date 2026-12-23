@@ -106,7 +106,7 @@ for (const m of markets) {
   for (const b of m.brands) {
     const seen = m.qs.map((q) => ({ q, hits: q.answers.map((a) => [a.model, a.entities.find((e) => e.id === b.id)?.rank]).filter(([, r]) => r != null) }));
     page(b.url, {
-      title: `${b.name} AI 추천 점수·순위 (${m.week}) | 에일리언 주식회사`,
+      title: `${b.name} ${m.label} AI 추천 점수·순위 (${m.week}) | 에일리언 주식회사`,
       desc: `${m.week} 기준 ${b.name}: ${m.label} 시장 AI 추천 ${b.ranks[m.n]}위, 점수 ${b.scores[m.n]}. 회차별 기록과 AI별 추천 여부 (GenRank 데이터).`,
       week: m.week,
       body: `<h1>${esc(b.name)}</h1>
