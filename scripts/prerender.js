@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { CONFIG } from '../src/config.js';
-import { normalizeHistory, normalizeResults, normalizeQuestionHistory, genrankUrl } from '../src/data.js';
+import { normalizeHistory, normalizeResults, genrankUrl } from '../src/data.js';
 import { rankGap, rankGapNote, labReport } from '../src/game.js';
 
 const SITE = 'https://alien-inc-game.vercel.app', DIST = 'dist', SNAP = 'public/snapshot';
@@ -136,24 +136,17 @@ for (const m of markets) {
 
 // 외계인 연구소 보고서: /report/ 페이지 + 게임 표지가 읽는 report.json (새 API 호출 없음, 스냅샷 그대로)
 const labWeek = markets.map((m) => m.week).sort().at(-1);
-const facts = labReport(markets.map((m) => ({
-  label: m.label,
-  h: { ...m.h, brands: m.h.brands.filter((b) => !(m.hide || []).includes(b.name)) },
-  aq: m.qs.map((q) => ({ slug: q.slug, text: q.text, points: normalizeQuestionHistory(raw(`/questions/${q.slug}/history`, { weeks: 26 }) || {}) })),
-  answers: m.qs.flatMap((q) => q.answers),
-})));
-const brandUrl = Object.fromEntries(markets.flatMap((m) => m.brands.map((b) => [b.id, b.url])));
-for (const f of facts) if (brandUrl[f.id]) f.url = brandUrl[f.id];
+const facts = labReport(markets.map((m) => ({ label: m.label, week: m.week, qs: m.qs })));
 fs.writeFileSync(`${DIST}/report.json`, JSON.stringify({ week: labWeek, facts }));
-const factHtml = facts.map((f) => `<li>${esc(f.text)}<br><small class="dim">근거: ${esc(f.why)}${f.url ? ` · <a href="${f.url}">브랜드 기록</a>` : ''} ${gr('e', f.slug)}</small></li>`).join('');
+const factHtml = facts.map((f) => `<li>${esc(f.text)}<br><small class="dim">근거: ${esc(f.why)}${f.url ? ` · <a href="${esc(f.url)}" target="_blank" rel="noopener nofollow">인용된 페이지↗</a>` : ''}${f.q ? ` · <a href="/question/${esc(f.q)}/">AI 답변 전체</a> ${gr('q', f.q)}` : ''}</small></li>`).join('');
 page('/report/', {
   title: `외계인 연구소 보고서 (${labWeek}) — AI 추천 데이터에서 찾은 사실 | 에일리언 주식회사`,
   desc: facts.map((f) => f.text).join(' / ').slice(0, 150),
   week: labWeek,
   body: `<h1>외계인 연구소 보고서</h1>
-  <p>GenRank API의 카테고리 점수 기록, 질문별 AI 추천 기록, AI 답변 속 인용 출처를 엮어야 보이는 사실입니다. 숫자는 저장해 둔 실제 API 응답으로 빌드할 때 계산합니다 (${esc(labWeek)} 측정까지).</p>
+  <p>GenRank API의 질문별 AI 답변과 답변 속 인용 페이지를 겹쳐 봐야 보이는 사실입니다. 숫자는 저장해 둔 실제 API 응답으로 빌드할 때 계산합니다 (${esc(labWeek)} 측정까지).</p>
   <ol>${factHtml}</ol>
-  <p class="dim">사실을 보여 줄 뿐 미래를 보장하지 않습니다. 표본이 작아(같은 방법론 버전 회차만) 데이터가 쌓이면 숫자가 바뀔 수 있습니다.</p>`,
+  <p class="dim">사실을 보여 줄 뿐 미래를 보장하지 않습니다. 인용이 순위를 바꿨다는 뜻이 아니라, 함께 인용됐다는 사실만 셉니다.</p>`,
 });
 
 // 첫 화면(index.html): 메타 태그 + 게임이 뜨기 전에 보이는 본문 (main.js 가 #app 을 덮어씀)
@@ -162,7 +155,7 @@ const desc = '지구 AI들의 실제 브랜드 추천 순위(GenRank)로 하는 
 const intro = `<main class="seo">
   <h1><img class="ico" src="/favicon.png" alt=""> 에일리언 주식회사</h1>
   <p>${desc}</p>
-  <h2><a href="/report/">외계인 연구소 보고서</a>: AI 추천 데이터를 엮어서 찾은 사실</h2>
+  <h2><a href="/report/">외계인 연구소 보고서</a>: AI 답변 속 인용 페이지를 겹쳐서 찾은 사실</h2>
   <ol>${factHtml}</ol>
   <p>누가, 언제: 매주 GenRank 새 순위가 나오는 날, 출근길 5분 동안 "이번 주엔 어느 브랜드가 AI 추천을 더 받을까?" 찍어 보는 직장인</p>
   ${markets.map((m) => `<h2><a href="${m.url}">${esc(m.label)} AI 추천 순위</a></h2><p>${esc(m.week)} 측정: ${esc(top3(m))} ${gr('c', m.key)}</p>

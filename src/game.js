@@ -508,39 +508,50 @@ export function weeklyFinds(raw) {
   return out;
 }
 
-// 은/는: 마지막 글자 받침으로 고름, 한글이 아니면 '은(는)'
-const josa = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c < 0 || c > 11171 ? '은(는)' : c % 28 ? '은' : '는'; };
-// 외계인 연구소 보고서: API 여러 개를 엮어야 보이는 사실 + 근거 숫자 (prerender 가 스냅샷으로 만들어 report.json 으로 내보냄)
-// ms = [{ label, h: normalizeHistory, aq: [{ slug, text, points }] 질문별 AI 기록, answers: 최신 회차 normalizeResults }]
+// 인용 주소 정리: 같은 페이지면 같은 문자열이 되게 www.·m.·추적 파라미터(utm 등)·#·끝 / 제거, 네이버 블로그 PostView 주소 통일
+export function normUrl(u) {
+  let x;
+  try { x = new URL(u); } catch { return null; }
+  const host = x.hostname.toLowerCase().replace(/^(www|m)\./, '');
+  if (host === 'blog.naver.com' && x.searchParams.get('logNo')) return `blog.naver.com/${x.searchParams.get('blogId')}/${x.searchParams.get('logNo')}`;
+  for (const k of [...x.searchParams.keys()]) if (/^(utm_|fbclid|gclid|srsltid|ref$|from$)/i.test(k)) x.searchParams.delete(k);
+  const qs = x.searchParams.toString();
+  return host + x.pathname.replace(/\/+$/, '') + (qs ? `?${qs}` : '');
+}
+
+// 외계인 연구소 보고서: AI 답변 속 인용을 겹쳐 봐야 보이는 사실 + 근거 숫자 (prerender 가 스냅샷으로 만들어 report.json 으로 내보냄)
+// ms = [{ label, week, qs: [{ slug, text, answers: 그 주 normalizeResults }] }]
+// 인용과 순위 변화는 "때문에"로 잇지 않는다: 함께 인용됐다까지만
 export function labReport(ms) {
-  const out = [], pct = (a) => Math.round(a.reduce((s, x) => s + x, 0) / a.length * 10) / 10;
-  // 1) AI 의견 일치 vs 다음 회차 점수 변화율 (같은 방법론 메이저 버전 회차끼리만, 규칙 8)
-  const calm = [], rough = [];
-  for (const { h, aq } of ms) for (let i = 0; i < h.weeks.length - 1; i++) {
-    if (major(h.versions?.[i]) !== major(h.versions?.[i + 1])) continue;
-    for (const b of h.brands) {
-      const s0 = b.scores[i], s1 = b.scores[i + 1], v = aiVotes(aq, b.id, h.weeks[i]);
-      if (s0 && s1 != null && v.length) (aiCalm(v) ? calm : rough).push(Math.abs(s1 - s0) / s0 * 100);
+  const out = [];
+  const week = ms.map((m) => m.week).sort().at(-1);
+  // 질문마다 정리한 주소 → 인용한 AI 모음
+  const Q = ms.flatMap((m) => m.qs.map((q) => {
+    const pages = {};
+    for (const a of q.answers) for (const c of a.citations) {
+      const u = normUrl(c.url);
+      if (u) (pages[u] ||= { url: c.url, title: c.title, domain: c.domain, ais: new Set() }).ais.add(a.model);
     }
-  }
-  if (calm.length && rough.length) out.push({
-    text: `AI 대부분이 추천한 브랜드는 다음 회차 AI 추천 점수가 평균 ${pct(calm)}% 움직였고, 나머지는 ${pct(rough)}% 움직였다`,
-    why: `브랜드×회차 ${calm.length + rough.length}건 (AI ${Math.round(CONFIG.aiCalmRate * 100)}% 이상 추천 ${calm.length}건 / 나머지 ${rough.length}건) · 대표 질문 ${ms[0].aq.length}개씩의 AI별 추천 기록 + 카테고리 점수 기록`,
-  });
-  // 2) 순위는 높은데 대표 질문에선 AI가 아무도 추천하지 않은 브랜드 (점수를 다른 질문에서 얻음). 시장마다 가장 높은 순위 1개, TOP 5 안에서만
-  for (const { label, h, aq } of ms) {
-    const n = h.weeks.length - 1, wk = h.weeks[n];
-    const b = h.brands.filter((x) => x.ranks[n] != null && x.ranks[n] <= 5).sort((x, y) => x.ranks[n] - y.ranks[n])
-      .find((x) => { const v = aiVotes(aq, x.id, wk); return v.length && v.every((y) => !y.hit); });
-    if (!b) continue;
-    const ais = aiVotes(aq, b.id, wk).length;
-    out.push({ slug: b.slug, id: b.id,
-      text: `${b.name}${josa(b.name)} ${label} ${b.ranks[n]}위(점수 ${b.scores[n]})인데, 대표 질문 ${aq.length}개에 답한 AI ${ais}곳 중 한 곳도 추천하지 않았다. 점수를 다른 질문에서 얻는 브랜드`,
-      why: `${wk} 측정 · 대표 질문: ${aq.map((q) => `"${q.text}"`).join(', ')}`,
+    return { m, q, pages: Object.values(pages) };
+  }));
+  // 1) 같은 질문에 가장 많은 AI가 함께 인용한 페이지
+  let best = null;
+  for (const x of Q) for (const p of x.pages) if (!best || p.ais.size > best.p.ais.size) best = { ...x, p };
+  if (best && best.p.ais.size >= 2) {
+    const n3 = Q.filter((x) => x.pages.some((p) => p.ais.size >= 3)).length;
+    out.push({ q: best.q.slug, url: best.p.url,
+      text: `"${best.q.text}" 질문에 답한 AI ${best.q.answers.length}곳 중 ${best.p.ais.size}곳이 같은 페이지를 인용했다: ${best.p.domain.replace(/^(www|m)\./, '')}`,
+      why: `${best.m.week} 측정 · ${best.m.label} · 질문 ${Q.length}개 중 AI 3곳 이상이 함께 인용한 페이지가 있는 질문 ${n3}개 · 주소의 www·m·utm·끝 슬래시를 정리해 비교`,
     });
   }
+  // 2) AI 한 곳만 인용한 페이지 비율 (질문 안에서 센 페이지 수)
+  const all = Q.flatMap((x) => x.pages), one = all.filter((p) => p.ais.size === 1).length;
+  if (all.length) out.push({
+    text: `AI 답변이 인용한 페이지 ${all.length}개 중 ${one}개(${Math.round(one / all.length * 100)}%)는 AI 한 곳만 인용했다. 같은 질문이어도 AI마다 보는 페이지가 거의 다르다`,
+    why: `${week} 측정 · 질문 ${Q.length}개 · AI 답변 ${Q.reduce((t, x) => t + x.q.answers.length, 0)}개 (${ms.map((m) => m.label).join('·')}) · 같은 질문 안에서 주소의 www·m·utm·끝 슬래시를 정리해 비교`,
+  });
   // 3) AI 답변이 근거로 인용한 출처의 성격 (최신 회차, 전 시장)
-  const cites = ms.flatMap((m) => m.answers.flatMap((a) => a.citations));
+  const cites = Q.flatMap((x) => x.q.answers.flatMap((a) => a.citations));
   if (cites.length) {
     const share = (types) => Math.round(cites.filter((c) => types.includes(c.type)).length / cites.length * 100);
     const doms = {};
@@ -548,7 +559,7 @@ export function labReport(ms) {
     const [top, k] = Object.entries(doms).sort((x, y) => y[1] - x[1])[0];
     out.push({
       text: `AI가 브랜드를 추천하며 인용한 출처 ${cites.length}개 중 블로그·포털·SNS·커뮤니티가 ${share(['portal', 'community', 'social'])}%, 언론은 ${share(['media'])}%뿐이다`,
-      why: `가장 많이 인용된 곳: ${top} ${k}번 · AI 답변 ${ms.reduce((s, m) => s + m.answers.length, 0)}개 (${ms.map((m) => m.label).join('·')})`,
+      why: `${week} 측정 · 가장 많이 인용된 곳: ${top} ${k}번 · AI 답변 ${Q.reduce((t, x) => t + x.q.answers.length, 0)}개 (${ms.map((m) => m.label).join('·')})`,
     });
   }
   return out;

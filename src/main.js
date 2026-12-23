@@ -84,7 +84,7 @@ let lab = null;
 fetch('/report.json').then((r) => (r.ok ? r.json() : null)).then((x) => { lab = x; if (screen === 'title') render(); }).catch(() => {});
 function labBox() {
   if (!lab?.facts?.length) return '';
-  return `<div class="challenge"><h3>${ico('hud-headset')} 외계인 연구소 보고서 (${esc(lab.week)} 측정까지)</h3><p class="dim">GenRank 점수 기록·AI별 추천 기록·AI 답변 속 출처를 엮어야 보이는 사실</p>${lab.facts.filter((f, i, a) => !f.id || a.findIndex((x) => x.id) === i).map((f) => `<p>${esc(f.text)}<br><span class="dim">근거: ${esc(f.why)}${f.url ? ` · <a href="${esc(f.url)}">브랜드 기록</a>` : ''} ${gr('e', f.slug)}</span>${pickBtn(f.id)}</p>`).join('')}<p class="dim"><a href="/report/">보고서 전체 보기 (시장별 브랜드 ${lab.facts.filter((f) => f.id).length}개)↗</a> · 사실을 보여 줄 뿐 다음 회차를 보장하지 않습니다</p>${NEXT}</div>`;
+  return `<div class="challenge"><h3>${ico('hud-headset')} 외계인 연구소 보고서 (${esc(lab.week)} 측정까지)</h3><p class="dim">같은 질문에 AI들이 인용한 페이지를 겹쳐 봐야 보이는 사실</p>${lab.facts.slice(0, 2).map((f) => `<p>${esc(f.text)}<br><span class="dim">근거: ${esc(f.why)}${f.url ? ` · <a href="${esc(f.url)}" target="_blank" rel="noopener nofollow">인용된 페이지↗</a>` : ''} ${f.q ? gr('q', f.q) : ''}</span></p>`).join('')}<p class="dim"><a href="/report/">보고서 전체 보기↗</a> · 함께 인용됐다는 사실일 뿐, 인용이 순위를 바꿨다는 뜻은 아닙니다</p>${NEXT}</div>`;
 }
 // 이번 주 발견: 최신 회차 실제 데이터로 만든 사실 + 근거 숫자 (game.js weeklyFinds)
 function findsBox() {

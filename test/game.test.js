@@ -313,21 +313,23 @@ console.log('OK');
   assert.equal(G.rankGap([]), false);
   console.log('순위 건너뜀 OK');
 }
-// 외계인 연구소 보고서: 의견 일치 변화율, 순위 높은데 추천 0, 출처 비율
+// 외계인 연구소 보고서: 같은 질문에 함께 인용된 페이지, AI 한 곳만 인용한 비율, 출처 성격
 {
-  const pt = (week, model, entity, mentioned) => ({ week, model, entity, mentioned, rank: mentioned ? 1 : null });
-  const h = { weeks: ['W1', 'W2'], versions: ['7.0', '7.1'], brands: [
-    { id: 'a', name: '가', slug: 'ga', ranks: [1, 1], scores: [100, 102] }, // AI 2곳 모두 추천 → 2%
-    { id: 'b', name: '나', slug: 'na', ranks: [2, 2], scores: [50, 60] }, // 추천 0 → 20%
-  ] };
-  const aq = [{ slug: 'q', text: '질문', points: ['W1', 'W2'].flatMap((w) => [pt(w, 'x', 'a', true), pt(w, 'y', 'a', true), pt(w, 'x', 'b', false), pt(w, 'y', 'b', false)]) }];
-  const answers = [{ citations: [{ type: 'portal', domain: 'm.blog.naver.com' }, { type: 'media', domain: 'news.com' }, { type: 'portal', domain: 'blog.naver.com' }, { type: 'other', domain: 'x.com' }] }];
-  const f = G.labReport([{ label: '시장', h, aq, answers }]);
-  assert.match(f[0].text, /평균 2% 움직였고, 나머지는 20%/);
-  assert.equal(f[1].slug, 'na'); assert.match(f[1].text, /^나는 시장 2위/);
-  assert.match(f[2].text, /출처 4개 중 블로그·포털·SNS·커뮤니티가 50%, 언론은 25%/);
-  assert.match(f[2].why, /blog\.naver\.com 2번/); // m. 붙은 주소도 같은 곳으로 센다
-  h.versions = ['4.3', '7.0']; // 버전이 바뀌면 변화율 비교 안 함
-  assert.ok(!G.labReport([{ label: '시장', h, aq, answers }])[0].text.includes('평균'));
+  assert.equal(G.normUrl('https://www.a.com/x/?utm_source=g#top'), G.normUrl('https://m.a.com/x'));
+  assert.equal(G.normUrl('https://m.blog.naver.com/PostView.naver?blogId=ab&logNo=12'), 'blog.naver.com/ab/12');
+  assert.equal(G.normUrl('notaurl'), null);
+  const c = (url, type = 'other') => ({ url, domain: new URL(url).hostname, title: 't', type });
+  const qs = [
+    { slug: 'q1', text: '치킨', answers: [
+      { model: 'x', citations: [c('https://www.p.com/a/'), c('https://news.com/1', 'media')] },
+      { model: 'y', citations: [c('https://p.com/a?utm_source=z'), c('https://m.blog.naver.com/b/1', 'portal')] },
+      { model: 'z', citations: [c('https://m.p.com/a')] }] },
+    { slug: 'q2', text: '커피', answers: [{ model: 'x', citations: [c('https://p.com/a')] }, { model: 'y', citations: [] }] }, // 질문이 다르면 따로 센다
+  ];
+  const f = G.labReport([{ label: '시장', week: 'W1', qs }]);
+  assert.equal(f[0].q, 'q1'); assert.match(f[0].text, /"치킨" 질문에 답한 AI 3곳 중 3곳이 같은 페이지를 인용했다: p\.com/);
+  assert.match(f[0].why, /W1 측정 · 시장 · 질문 2개 중 AI 3곳 이상이 함께 인용한 페이지가 있는 질문 1개/);
+  assert.match(f[1].text, /페이지 4개 중 3개\(75%\)는 AI 한 곳만/);
+  assert.match(f[2].text, /출처 6개 중 블로그·포털·SNS·커뮤니티가 17%, 언론은 17%/);
   console.log('연구소 보고서 OK');
 }
