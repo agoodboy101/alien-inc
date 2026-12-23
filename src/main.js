@@ -511,6 +511,8 @@ function slowPanels() {
 
 // AI 이름은 텍스트만 (로고 X). 모르는 AI 는 id 끝부분
 const AI_NAME = CONFIG.aiNames;
+// 도청 종합 신호 칸을 '분석 중...' 대신 이유 한 줄로 끝낸다 (AI 데이터가 없거나 실패했을 때)
+const signalOff = (msg) => { const el = document.getElementById('signal'); if (el) { el.className = ''; el.textContent = msg; } };
 async function fillAiVotes() {
   const id = st.selected, wk = week();
   try {
@@ -519,7 +521,7 @@ async function fillAiVotes() {
     if (!box || st.selected !== id) return;
     const votes = G.aiVotes(qs, id, wk);
     box.className = ''; // 로딩 중 흐린 글씨 해제
-    if (!votes.length) { box.textContent = '빈 결과: 이 회차에는 GenRank에 기록된 AI 답변이 없어서 AI별 추천을 보여 줄 수 없어요'; return; }
+    if (!votes.length) { signalOff('AI 답변 기록이 없어 신호를 계산할 수 없어요'); box.textContent = '빈 결과: 이 회차에는 GenRank에 기록된 AI 답변이 없어서 AI별 추천을 보여 줄 수 없어요'; return; }
     if (box.hasAttribute('data-one')) { // 해독기: ChatGPT 한 곳만 무료로
       const v = votes.find((x) => x.model.startsWith('openai/')) || votes[0];
       box.innerHTML = `<p>해독기: <b>${esc(AI_NAME[v.model] || v.model.split('/').pop())}</b>는 질문 ${v.asked}개 중 <b class="${v.hit ? 'g' : 'r'}">${v.hit}개</b>에서 추천${v.avgRank ? ` (평균 ${v.avgRank.toFixed(1)}위)` : ''}</p>`;
@@ -527,7 +529,7 @@ async function fillAiVotes() {
     }
     const m = market(), pw = m.weeks[st.turn - 1]; // 지난 회차, 방법론 메이저 버전이 같을 때만 비교 (규칙 8)
     const prev = pw && G.major(m.versions?.[st.turn - 1]) === G.major(m.versions?.[st.turn]) ? G.aiVotes(qs, id, pw) : [];
-    fillSignal(id, votes, prev);
+    fillSignal(id, votes, prev).catch(() => signalOff('신호를 계산하지 못했어요'));
     const tr = G.aiTrend(prev, votes), nm = (x) => esc(AI_NAME[x] || x.split('/').pop());
     const trend = !prev.length ? '지난 회차 기록이 없어 동향은 다음 회차부터'
       : tr.up.length || tr.down.length ? [tr.up.length && `<b class="g">▲ ${tr.up.length}곳 더 추천</b> (${tr.up.map(nm).join(', ')})`, tr.down.length && `<b class="r">▼ ${tr.down.length}곳 덜 추천</b> (${tr.down.map(nm).join(', ')})`].filter(Boolean).join(' · ')
@@ -538,7 +540,7 @@ async function fillAiVotes() {
       + `<p class="dim">힌트일 뿐! AI가 마음을 바꿔도 점수는 반대로 갈 때가 있다</p>`
       + votes.map((v) => `<div class="bar"><span>${esc(AI_NAME[v.model] || v.model.split('/').pop())}</span><i style="width:${(v.hit / v.asked) * 100}%"></i><em>${v.avgRank ? `${v.avgRank.toFixed(1)}위` : '✕'}</em></div>`).join('')
       + `<p class="dim">막대 = 질문 ${qs.length}개 중 추천한 비율 · 숫자 = 추천할 때 평균 순위<br>도청한 질문: ${qs.map((q) => gr('q', q.slug, `"${esc(q.text)}"↗`) || `"${esc(q.text)}"`).join(', ')} · ${esc(wk)} 기준${gr('q', qs[0]?.slug) && ` ${SPOIL}`}</p>`;
-  } catch (e) { const box = document.getElementById('aivotes'); if (box) { box.className = ''; box.innerHTML = panelError('AI 대화', e); } }
+  } catch (e) { signalOff('AI 데이터를 받아오지 못해 신호를 계산할 수 없어요'); const box = document.getElementById('aivotes'); if (box) { box.className = ''; box.innerHTML = panelError('AI 대화', e); } }
 }
 
 // 위험도 배지: 시장 탭을 처음 열 때 AI 데이터(하루 캐시)로 이번 회차 위험도를 계산. 실패하면 배지 없이 '보통' 취급
