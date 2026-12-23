@@ -1,7 +1,7 @@
 /* 외계인 도청실: 먹색 방 + 누런 감청 기록지(종이·먹 글씨) + 빨간 도장 한 색. 상승 초록·하락 빨강 글자는 데이터 표시용으로만 */
 :root { --bg: #16130f; --panel: #211d17; --panel2: #2a251d; --line: #4d4436; --g: #7fcf6a; --gd: #3f7a33; --r: #ff7a6b; --rb: #c8302b; --rd: #7a1c18; --t: #efe7d6; --dim: #a99f8b;
   --cream: #f1e6c9; --paper: #efe3c4; --ink: #221c13; --ink2: #6b5f49; --stamp: #c8302b; --blue: #2f4f86; --gold: #e8b54a; }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; touch-action: manipulation; } /* 폰 사파리: 매수·매도를 빠르게 두 번 눌러도 확대되지 않게 (두 손가락 확대는 그대로) */
 body { margin: 0; padding-bottom: 40px; color: var(--t); font-family: 'Galmuri11', monospace; font-size: 16px; line-height: 1.5; background: var(--bg); }
 a { color: var(--gold); }
 /* 버튼: 기본은 종이 쪽지, 주 버튼은 빨간 도장(매수도 빨강), 매도는 파랑 (한국 증시 색) */
