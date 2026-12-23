@@ -807,7 +807,7 @@ app.addEventListener('click', (e) => {
   if (st?.ending === 'conquer' && screen === 'market') screen = 'ending';
   if (screen === 'ending' && prev !== 'ending') { saveDex(st.ending); bgm(false); sfx(st.ending === 'conquer' ? 'fanfare' : st.ending === 'bankrupt' ? 'bankrupt' : ['recall', 'rival'].includes(st.ending) ? 'down' : 'mission'); }
   render();
-  if (act === 'select' && matchMedia('(max-width: 900px)').matches) document.getElementById('intel')?.scrollIntoView({ behavior: 'smooth' }); // 폰은 도청 장치(차트)가 매수·예측 아래라 바로 보여 줌
+  if (act === 'select' && !tutorial && matchMedia('(max-width: 900px)').matches) document.getElementById('intel')?.scrollIntoView({ behavior: 'smooth' }); // 폰은 도청 장치(차트)가 매수·예측 아래라 바로 보여 줌 (튜토리얼은 맨 위 사령관 안내를 봐야 해서 제외)
   if (screen === 'report' && prev !== 'report') { // 정산: 카운트업 + 소리 (금전등록기 → 폭등/폭락 → 임무 결과)
     const r = st.lastReport;
     countUp(900); sfx('settle');

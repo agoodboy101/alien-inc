@@ -260,8 +260,8 @@ td .ico { width: 24px; height: 24px; }
   .next { position: fixed; left: 8px; right: 8px; bottom: 8px; width: auto; z-index: 15; /* 긴급 보고 팝업(20) 아래 */ }
   body:has(.next) { padding-bottom: 84px; } /* 고정 버튼이 맨 아래 출처 줄을 가리지 않게 */
   .toast { bottom: 88px; }
-  .mute { top: 8px; bottom: auto; right: 8px; } /* 아래쪽 글자(위험도 설명 등)를 가리지 않게 머리글 오른쪽 위로 */
-  .skip { right: 88px; } /* 소리 버튼(약 70px) 왼쪽에 겹치지 않게 */
+  .mute { position: absolute; top: 8px; bottom: auto; right: 8px; } /* 머리글 오른쪽 위. 고정하면 스크롤할 때 시장 탭을 가려서 같이 올라가게 둔다 */
+  .skip { position: absolute; right: 88px; } /* 소리 버튼(약 70px) 왼쪽에 겹치지 않게 */
   .snap-badge { position: static; display: block; width: fit-content; margin: 8px auto; } /* 고정하면 버튼·글자를 가려서 맨 아래 흐름으로 */
   .cover .logo { margin-top: 40px; } /* 오른쪽 위 소리 버튼 아래로 */
   .challenge { padding: 10px 12px; }
