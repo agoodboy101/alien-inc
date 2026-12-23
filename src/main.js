@@ -279,17 +279,18 @@ function chart(b) {
 
 function intelPanel() {
   const b = st.selected && G.findBrand(st, st.current, st.selected);
-  if (!b) return `<aside class="panel"><h3>${ico('hud-headset')} 도청 장치</h3><p class="dim">종목을 눌러 도청 대상을 고르세요.</p><p>남은 에너지: ${ico('hud-battery').repeat(st.energy) || '없음'}</p></aside>`;
+  if (!b) return `<aside class="panel" id="intel"><h3>${ico('hud-headset')} 도청 장치</h3><p class="dim">종목을 눌러 도청 대상을 고르세요.</p><p>남은 에너지: ${ico('hud-battery').repeat(st.energy) || '없음'}</p></aside>`;
   const u = (k) => st.unlocked[`${k === 'cite' ? st.current : b.id}:${k}`]; // 출처 기사는 시장 단위라 한 번 열면 그 시장 전체
   const lock = (k, label) => `<button class="lock" data-act="unlock" data-kind="${k}">${ico('hud-battery')} ${label} 열람 (에너지 1)</button>`;
   const m = market();
-  return `<aside class="panel"><h3>${ico('hud-headset')} 도청 장치</h3><p><b>${esc(b.name)}</b></p>
+  return `<aside class="panel" id="intel"><h3>${ico('hud-headset')} 도청 장치</h3><p><b>${esc(b.name)}</b></p>
     <p>남은 에너지: ${ico('hud-battery').repeat(st.energy) || '없음'}</p>
     <h4>관측 기록 (무료)</h4>${chart(b)}${grLive('e', b.slug, `GenRank에서 ${esc(b.name)} 순위 보기↗`)}
     <h3>${ico('hud-battery')} 추가 도청</h3>
     ${u('ai') ? '<h4>도청 종합 신호</h4><div id="signal" class="dim">신호 분석 중...</div>' : ''}
     <h4>AI별 추천 차이</h4>${u('ai') ? '<div id="aivotes" class="dim">AI 대화 도청 중...</div>' : (st.upg.decoder ? '<div id="aivotes" class="dim" data-one>해독기 작동 중...</div>' : '') + lock('ai', 'AI별 추천')}
     <h4>지구 신문 해독</h4>${u('cite') ? `<div id="cites" class="dim">해독 중...</div>` : lock('cite', `AI 답변 속 근거 기사 (${esc(m.name)} 전체)`)}
+    <button class="totrade" data-act="toTrade">매수·매도하러 가기 ▲</button>
   </aside>`;
 }
 
@@ -726,6 +727,7 @@ app.addEventListener('click', (e) => {
   const act = el.dataset.act, prev = screen;
   if (!['buy', 'sell', 'unlock', 'land', 'endSkip', 'upg'].includes(act)) sfx('click'); // 이 다섯은 아래에서 결과에 맞는 소리
   if (act === 'mute') { const off = toggleMute(); el.textContent = off ? '♪ OFF' : '♪ ON'; bgm(!off && screen !== 'ending'); return; } // 다시 그리지 않음 (엔딩 연출 보호)
+  if (act === 'toTrade') return document.querySelector('.trade')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   if (act === 'retry') return boot();
   if (act === 'useSnap') { useSnapshot(); return boot(); }
   if (act === 'opSnap') { useSnapshot(); return loadOp(); }
@@ -805,6 +807,7 @@ app.addEventListener('click', (e) => {
   if (st?.ending === 'conquer' && screen === 'market') screen = 'ending';
   if (screen === 'ending' && prev !== 'ending') { saveDex(st.ending); bgm(false); sfx(st.ending === 'conquer' ? 'fanfare' : st.ending === 'bankrupt' ? 'bankrupt' : ['recall', 'rival'].includes(st.ending) ? 'down' : 'mission'); }
   render();
+  if (act === 'select' && matchMedia('(max-width: 900px)').matches) document.getElementById('intel')?.scrollIntoView({ behavior: 'smooth' }); // 폰은 도청 장치(차트)가 매수·예측 아래라 바로 보여 줌
   if (screen === 'report' && prev !== 'report') { // 정산: 카운트업 + 소리 (금전등록기 → 폭등/폭락 → 임무 결과)
     const r = st.lastReport;
     countUp(900); sfx('settle');
