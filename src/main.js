@@ -155,7 +155,7 @@ function vsLine(saved) {
 }
 const aiNm = (m) => esc(CONFIG.aiNames[m] || m.split('/').pop());
 function opBox() {
-  const head = `<h2>${ico('hud-headset')} 3분 작전: AI가 실제로 한 말을 엿듣고, 출처를 추적하고, 다음 주 순위에 건다</h2>`;
+  const head = `<h2>${ico('hud-headset')} 3분 작전 <small class="dim">도청 → 출처 추적 → 베팅</small></h2>`;
   const saved = op && loadOpSave(), prev = op && !vs && opPrev(), past = (prev ? opPastLine(prev) : '') + (vsNote ? `<p class="dim">${esc(vsNote)}</p>` : '');
   if (opLoading || (!op && !opErr)) return `<div class="challenge op">${head}<p class="dim">AI 답변 도청 중...</p></div>`;
   if (opErr) return `<div class="challenge op">${head}<p class="r">AI 답변을 받아오지 못했어요 (${esc(opErr)})</p><button data-act="opRetry">다시 시도</button></div>`;
@@ -201,11 +201,12 @@ const opIcs = (o) => challengeIcs({ week: o.week, id: o.bet.id, name: o.bet.name
 function viewTitle() {
   return `<div class="cover"><img class="ufo" src="${IMG.ufo}" alt="" aria-hidden="true"><section class="center vcenter">
     <div class="logo"><img class="head" src="${IMG['alien-head']}" alt=""> 에일리언 주식회사</div>
+    <p class="intro tagline">${esc(CONFIG.tagline)}</p>
     ${opBox()}
+    <p class="dim who">${esc(CONFIG.who)}</p>
+    <h2 class="main-intro">본편: 작전 상금으로 주식을 굴려 지구 땅을 사라</h2>
     <img class="title-art" src="${IMG['title-key']}" alt="UFO 위에서 돈가방을 든 외계인이 지구를 내려다보는 장면">
-    <p class="intro">지구 AI들의 <b>실제 브랜드 추천 순위(GenRank)</b>로 하는 주식 게임</p>
-    <p class="dim">매주 GenRank 새 순위가 나오는 날, 출근길 5분 동안 "이번 주엔 어느 브랜드가 AI 추천을 더 받을까?" 찍어 보는 직장인을 위한 게임</p>
-    <p>무력은 실패했다. 이제 <b>돈으로 정복한다.</b></p>
+    <p>지구 AI들의 <b>실제 브랜드 추천 점수(GenRank)</b>가 주가. 무력은 실패했다. 이제 <b>돈으로 정복한다.</b></p>
     <button class="big" data-act="toBriefing">바로 시작</button>
     <button data-act="start">스토리 보고 시작</button>
     <p class="press" aria-hidden="true">▶ PRESS START</p>

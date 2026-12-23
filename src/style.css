@@ -295,3 +295,6 @@ td .ico { width: 26px; height: 26px; }
 .op-acts button { min-height: 48px; }
 .op-sum { font-size: 16px; }
 .op-vs { border: 2px dashed var(--gold); padding: 8px 10px; color: var(--gold); }
+.cover .tagline { max-width: 560px; margin: 4px auto 0; font-size: 17px; line-height: 1.5; }
+.cover .who { max-width: 560px; margin: 10px auto; }
+.cover .main-intro { font-size: 18px; margin: 24px 0 8px; }

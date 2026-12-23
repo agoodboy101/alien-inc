@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CONFIG } from '../src/config.js';
 import { normalizeHistory, normalizeResults, genrankUrl } from '../src/data.js';
-import { rankGap, rankGapNote, labReport } from '../src/game.js';
+import { rankGap, rankGapNote, labReport, makeOp } from '../src/game.js';
 
 const SITE = 'https://alien-inc-game.vercel.app', DIST = 'dist', SNAP = 'public/snapshot';
 const ix = JSON.parse(fs.readFileSync(`${SNAP}/index.json`, 'utf8'));
@@ -151,13 +151,47 @@ page('/report/', {
 
 // 첫 화면(index.html): 메타 태그 + 게임이 뜨기 전에 보이는 본문 (main.js 가 #app 을 덮어씀)
 const week = markets.map((m) => m.week).sort().at(-1);
-const desc = '지구 AI들의 실제 브랜드 추천 순위(GenRank)로 하는 픽셀 주식 게임. 외계인이 되어 AI 추천 점수로 주식을 사고팔아 지구 땅을 사들인다.';
+const desc = CONFIG.tagline;
+// 3분 작전 문제: 게임(main.js loadOp)과 같은 입력으로 만든다 → JS 가 켜지면 같은 1번 문제가 그대로 버튼으로 뜸
+const opAt = (wk) => makeOp(markets.filter((m) => CONFIG.op.markets.includes(m.q) && m.h.weeks.includes(wk)).map((m) => {
+  const i = m.h.weeks.indexOf(wk), qs = (raw(`/categories/${m.key}/questions`, { limit: 20 })?.questions || []).filter((q) => q.status === 'active').slice(0, CONFIG.aiQuestions);
+  return { key: m.key, label: m.label, week: wk,
+    brands: m.h.brands.filter((b) => !(m.hide || []).includes(b.name) && b.scores[i] != null).map((b) => ({ id: b.id, name: b.name, score: b.scores[i], rank: b.ranks[i] })),
+    qs: qs.map((q) => ({ slug: q.slug, text: q.text, answers: normalizeResults(raw(`/questions/${q.slug}/results`, { week: wk }) || {}, wk) })).filter((q) => q.answers.length) };
+}));
+const opNow = opAt(week), q1 = opNow?.probs[0];
+const redact = (t) => esc(t).replaceAll('■■■', '<span class="redact">■■■</span>');
+const q1Html = q1 ? `<h2>이번 주 1번 문제 (${esc(q1.week)} 측정, ${esc(q1.label)})</h2>
+  <p>지구인이 AI에게 "${esc(q1.qText)}"라고 묻자 나온 ${esc(aiName(q1.model))}의 답:</p>
+  <blockquote class="op-quote">${redact(q1.masked)}</blockquote>
+  <p>가려진 브랜드는? ${q1.choices.map((c, k) => `${k + 1}) ${esc(c.name)}`).join(' · ')} <small class="dim">(게임이 뜨면 바로 눌러서 답할 수 있어요)</small></p>` : '';
+// 지난주 실제 작전 예시: 지난 회차 문제 + 정답 + 추적한 출처 + 그다음 회차 실제 점수 (같은 방법론 메이저 버전일 때만, 규칙 8)
+const pm = markets.find((m) => m.q === CONFIG.op.markets[0]), pw = pm.h.weeks[pm.n - 1];
+const opPrev = pw && major(pm.h.versions[pm.n - 1]) === major(pm.h.versions[pm.n]) ? opAt(pw) : null;
+let exHtml = '';
+if (opPrev?.bet) {
+  const t = opPrev.probs.find((p) => p.type === 'tap'), tr = opPrev.probs.find((p) => p.type === 'track');
+  const bm = markets.find((m) => m.key === opPrev.bet.market), bb = bm.h.brands.find((b) => b.id === opPrev.bet.id), bi = bm.h.weeks.indexOf(pw);
+  const s0 = bb?.scores[bi], s1 = bb?.scores[bi + 1], up = s1 > s0;
+  exHtml = `<h2>지난주(${esc(pw)}) 실제 작전 결과 예시</h2>
+  <ol>
+    <li>도청: "${esc(t.qText)}"에 나온 ${esc(aiName(t.model))}의 답 "${redact(t.masked)}" → 정답 <b>${esc(t.name)}</b></li>
+    ${tr ? `<li>출처 추적: "${esc(tr.qText)}"에 답한 AI ${tr.answers}곳 중 ${tr.top.ais.length}곳이 같은 페이지(${esc(tr.top.domain)})를 인용</li>` : ''}
+    ${s0 != null && s1 != null ? `<li>베팅: ${esc(opPrev.bet.name)}의 AI 추천 점수 ${s0} → ${s1} (${esc(bm.h.weeks[bi + 1])} 측정). <b>${up ? '상승' : s1 < s0 ? '하락' : '그대로'}</b>이라 ${up ? '"오른다"에 건 사람이 이겼다' : s1 < s0 ? '"내린다"에 건 사람이 이겼다' : '둘 다 빗나갔다'}</li>` : ''}
+  </ol>`;
+}
+const endImg = fs.readdirSync(`${DIST}/assets`).find((f) => /^ending-conquer-.*\.webp$/.test(f));
 const intro = `<main class="seo">
   <h1><img class="ico" src="/favicon.png" alt=""> 에일리언 주식회사</h1>
-  <p>${desc}</p>
-  <h2><a href="/report/">외계인 연구소 보고서</a>: AI 답변 속 인용 페이지를 겹쳐서 찾은 사실</h2>
-  <ol>${factHtml}</ol>
-  <p>누가, 언제: 매주 GenRank 새 순위가 나오는 날, 출근길 5분 동안 "이번 주엔 어느 브랜드가 AI 추천을 더 받을까?" 찍어 보는 직장인</p>
+  <p><b>${esc(CONFIG.tagline)}</b></p>
+  <p>${esc(CONFIG.who)}</p>
+  ${q1Html}
+  ${exHtml}
+  <h2><a href="/report/">이번 주 새 사실</a></h2>
+  <ol>${factHtml.split('</li>')[0]}</li></ol>
+  <h2>본편: 작전 상금으로 주식을 굴려 지구 땅을 사라</h2>
+  ${endImg ? `<p><img src="/assets/${endImg}" alt="지구를 산 외계인 앞에 지구인들이 절하는 정복 엔딩 장면" width="320" loading="lazy"></p>` : ''}
+  <p>지구 AI들의 실제 브랜드 추천 점수(GenRank)가 주가. 오를 브랜드를 사고, 번 돈으로 지구 땅을 1%씩 산다. 엔딩 10개.</p>
   ${markets.map((m) => `<h2><a href="${m.url}">${esc(m.label)} AI 추천 순위</a></h2><p>${esc(m.week)} 측정: ${esc(top3(m))} ${gr('c', m.key)}</p>
   <p>브랜드별 기록: ${m.brands.map((b) => `<a href="${b.url}">${b.ranks[m.n]}위 ${esc(b.name)} (점수 ${b.scores[m.n]})</a>`).join(', ')}</p>
   <p>AI에게 물어본 질문: ${m.qs.map((q) => `<a href="${q.url}">${esc(q.text)}</a>`).join(', ')}</p>`).join('\n  ')}
@@ -165,7 +199,7 @@ const intro = `<main class="seo">
 </main>
 ${foot(week)}`;
 fs.writeFileSync(`${DIST}/index.html`, shell
-  .replace(/<title>.*<\/title>/, head({ title: '에일리언 주식회사 — AI 추천 순위로 하는 주식 게임', desc, url: '/' }))
+  .replace(/<title>.*<\/title>/, head({ title: '에일리언 주식회사 — 커피 내기 3분 도청 게임 (GenRank AI 추천 데이터)', desc, url: '/' }))
   .replace('<div id="app"></div>', `<div id="app">${intro}</div>`));
 urls.unshift('/');
 
