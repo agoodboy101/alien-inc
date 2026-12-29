@@ -30,8 +30,8 @@ const market = () => st.markets.find((m) => m.key === st.current);
 const week = () => market().weeks[st.turn];
 
 // ── 공통 하단: 출처 표시 (심사 필수) ──
-const footer = (wk = week(), ver = market().versions?.[st.turn], past = true) => `
-  <footer>측정 주: ${esc(wk ?? '-')} (방법론 v${esc(ver ?? '-')})${past ? ' · 과거 회차 데이터' : ' · 최신 회차'} · 게임 주가 = GenRank 점수 × ${CONFIG.priceScale}
+const footer = (wk = week(), ver = market().versions?.[st.turn]) => `
+  <footer>측정 주: ${esc(wk ?? '-')} (방법론 v${esc(ver ?? '-')})${wk === G.challengeWeek(st.raw) ? ' · 최신 회차' : ' · 과거 회차 데이터'} · 게임 주가 = GenRank 점수 × ${CONFIG.priceScale}
   | 출처: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a> (Source)
   | 각 상표는 해당 기업 소유이며 본 게임 및 GenRank.com과 제휴 관계가 없습니다.${IS_MOCK ? ' <b class="mock">MOCK 데이터</b>' : ''}</footer>`;
 
@@ -206,6 +206,7 @@ const opIcs = (o) => challengeIcs({ week: o.week, id: o.bet.id, name: o.bet.name
 // 표지 자료실 서랍 한 칸 (내용이 없으면 안 그림)
 const fileTab = (title, html) => (html ? `<details class="file"><summary>${title}</summary>${html}</details>` : '');
 function viewTitle() {
+  const wk = op?.week ?? G.challengeWeek(st.raw); // 내기 링크로 열면 지난 회차일 수 있음
   return `<div class="cover"><img class="ufo" src="${IMG.ufo}" alt="" aria-hidden="true"><section class="center vcenter">
     <div class="logo"><img class="head" src="${IMG['alien-head']}" alt=""> 에일리언 주식회사</div>
     <p class="intro tagline">${esc(CONFIG.tagline)}</p>
@@ -219,7 +220,7 @@ function viewTitle() {
     <p class="press" aria-hidden="true">▶ PRESS START</p>
     <div class="files"><h3>자료실</h3>${fileTab('이번 주 발견: 크게 오르고 내린 브랜드', findsBox())}${fileTab('외계인 연구소 보고서: 인용 페이지에서 찾은 사실', labBox())}${fileTab('주간 챌린지: 브랜드 하나 찍기', challengeBox())}${dexBox()}</div>
     ${IS_MOCK ? '<p class="mock">테스트 데이터로 실행 중</p>' : ''}
-  </section></div>${footer(op?.week ?? G.challengeWeek(st.raw), st.raw[0].versions?.at(-1), false)}`;
+  </section></div>${footer(wk, st.raw[0].versions?.[st.raw[0].weeks.indexOf(wk)])}`;
 }
 
 // end=true 면 스토리 위로 화면이 어두워지며 타이틀 등장
