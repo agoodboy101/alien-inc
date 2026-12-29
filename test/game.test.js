@@ -353,6 +353,11 @@ console.log('OK');
   const ms = mk([[shared, 'https://a1.com/1'], [shared + '?utm_source=x', 'https://b1.com/1'], ['https://m.p.com/rank', 'https://c1.com/1']]);
   const o = G.makeOp(ms, 's');
   assert.deepEqual(G.makeOp(ms, 's'), o); // 같은 seed 면 같은 문제
+  // 다음 회차에 새 브랜드가 순위표에 들어와도(그 주엔 13위 밖) 지난 회차 문제는 그대로 (내기 링크)
+  const late = structuredClone(ms); late[0].brands.unshift({ id: 'n', name: '하파타커피', score: 1, rank: 13 });
+  late[0].qs[0].answers[0].text += ' 하파타커피는 새로 생긴 곳이지만 매장이 깔끔해서 요즘 손님이 많이 늘었습니다.'; late[0].qs[0].answers[0].entities.push({ id: 'n', name: '하파타커피', rank: 4 });
+  const now = structuredClone(late); now[0].brands.shift();
+  for (const s of ['s', 't', 'u', 'v']) assert.deepEqual(G.makeOp(late, s), G.makeOp(now, s));
   assert.deepEqual(o.probs.map((p) => p.type), ['tap', 'tap', 'track']);
   for (const p of o.probs.filter((x) => x.type === 'tap')) {
     assert.ok(!p.masked.includes(p.name) && p.masked.includes('■■■'));

@@ -598,7 +598,7 @@ export function makeOp(ms, seed = '') {
   // 도청 후보: 답변이 추천한 브랜드(최신 회차 순위표에 있는 것)의 이름이 든 문장을 가려서 3지선다
   const taps = [];
   for (const m of ms) for (const q of m.qs) for (const a of q.answers) for (const e of a.entities) {
-    const b = m.brands.find((x) => x.id === e.id);
+    const b = m.brands.find((x) => x.id === e.id && x.rank <= 12); // 그 주 12위 안만 (data.js history top=12): 나중에 순위표에 새로 들어온 브랜드 때문에 지난 회차 문제가 바뀌면 내기 링크가 어긋남
     if (!b) continue;
     for (const raw of a.text.split(/(?<=[.!?。])\s+|\n+/)) {
       const full = clean(raw);
