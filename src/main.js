@@ -30,8 +30,9 @@ const market = () => st.markets.find((m) => m.key === st.current);
 const week = () => market().weeks[st.turn];
 
 // ── 공통 하단: 출처 표시 (심사 필수) ──
+const weekTag = (wk) => (wk === G.challengeWeek(st.raw) ? '최신 회차' : '과거 회차 데이터');
 const footer = (wk = week(), ver = market().versions?.[st.turn]) => `
-  <footer>측정 주: ${esc(wk ?? '-')} (방법론 v${esc(ver ?? '-')})${wk === G.challengeWeek(st.raw) ? ' · 최신 회차' : ' · 과거 회차 데이터'} · 게임 주가 = GenRank 점수 × ${CONFIG.priceScale}
+  <footer>측정 주: ${esc(wk ?? '-')} (방법론 v${esc(ver ?? '-')}) · ${weekTag(wk)} · 게임 주가 = GenRank 점수 × ${CONFIG.priceScale}
   | 출처: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a> (Source)
   | 각 상표는 해당 기업 소유이며 본 게임 및 GenRank.com과 제휴 관계가 없습니다.${IS_MOCK ? ' <b class="mock">MOCK 데이터</b>' : ''}</footer>`;
 
@@ -476,7 +477,6 @@ function viewMarket() {
       <button class="big next" data-act="next">다음 회차로 ≫</button>
     </div>
     ${eventPopup()}
-    ${toast ? `<div class="toast">${esc(toast)}</div>` : ''}
     ${footer()}`;
 }
 
@@ -578,7 +578,7 @@ async function shareCard() {
   y += 90; text(`지구 매입률 ${st.land}%  ·  수익률 ${endRet().toFixed(1)}%`, y, 44, '#6be35a', { outline: 6 });
   text('▶ 너도 지구를 사볼래?', y + 110, 36, '#ffd84d', { bold: false });
   x.fillStyle = '#2f4f9a'; x.fillRect(0, H - 150, W, 4);
-  text(`데이터: GenRank.com · 측정 주 ${week() ?? '-'} · 과거 회차 데이터${IS_MOCK ? ' · MOCK' : ''}`, H - 100, 26, '#8b95c9', { bold: false });
+  text(`데이터: GenRank.com · 측정 주 ${week() ?? '-'} · ${weekTag(week())}${IS_MOCK ? ' · MOCK' : ''}`, H - 100, 26, '#8b95c9', { bold: false });
   text('각 상표는 해당 기업 소유이며 본 게임 및 GenRank.com과 제휴 관계가 없습니다.', H - 62, 22, '#8b95c9', { bold: false });
   text(location.host, H - 24, 24, '#e8ecff', { bold: false });
   return new Promise((ok) => c.toBlob(ok, 'image/png'));
@@ -591,6 +591,7 @@ function render() {
   app.className = tutorial ? 'tuto' : '';
   if (screen !== 'loading') app.innerHTML = views[screen]() + (tutorial || screen === 'briefing' ? '<button class="skip" data-act="skip">튜토리얼 건너뛰기 ✕</button>' : '')
     + `<button class="mute" data-act="mute" aria-label="효과음 켜기/끄기">${muted ? '♪ OFF' : '♪ ON'}</button>`
+    + (toast ? `<div class="toast">${esc(toast)}</div>` : '')
     + (snapshot ? `<div class="snap-badge" title="GenRank API 에 닿지 않아 저장해 둔 실제 응답으로 진행 중">스냅샷 모드 · 측정 주 ${esc(snapshot.week)}</div>` : '');
   if (screen === 'market') fillRisk();
   if (screen === 'market' && st.selected && st.unlocked[`${st.current}:cite`]) fillNews();
