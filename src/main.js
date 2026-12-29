@@ -581,7 +581,7 @@ async function shareCard() {
   text(`데이터: GenRank.com · 측정 주 ${week() ?? '-'} · ${weekTag(week())}${IS_MOCK ? ' · MOCK' : ''}`, H - 100, 26, '#8b95c9', { bold: false });
   text('각 상표는 해당 기업 소유이며 본 게임 및 GenRank.com과 제휴 관계가 없습니다.', H - 62, 22, '#8b95c9', { bold: false });
   text(location.host, H - 24, 24, '#e8ecff', { bold: false });
-  return new Promise((ok) => c.toBlob(ok, 'image/png'));
+  return (await fetch(c.toDataURL('image/png'))).blob(); // toBlob 은 브라우저가 몇 초씩 미뤄서 그 사이 공유 창이 막힐 수 있음
 }
 
 // ── 그리기 ──
