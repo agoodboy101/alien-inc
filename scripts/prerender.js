@@ -199,7 +199,7 @@ const intro = `<main class="seo">
 </main>
 ${foot(week)}`;
 fs.writeFileSync(`${DIST}/index.html`, shell
-  .replace(/<title>.*<\/title>/, head({ title: '에일리언 주식회사 — 커피 내기 3분 도청 게임 (GenRank AI 추천 데이터)', desc, url: '/' }))
+  .replace(/<title>.*<\/title>/, head({ title: '에일리언 주식회사 — AI 추천 순위 도청 게임 (GenRank AI 추천 데이터)', desc, url: '/' }))
   .replace('<div id="app"></div>', `<div id="app">${intro}</div>`));
 urls.unshift('/');
 

@@ -174,7 +174,7 @@ function opBox() {
     return `<div class="challenge op">${head}
       <p class="op-sum"><b>도청 ${tapOk}/${taps.length}${tr >= 0 ? `, 추적 ${saved.ok[tr] ? '성공' : '실패'}` : ''}. ${esc(saved.bet.name)} ${saved.bet.dir === 'up' ? '상승' : '하락'}에 걸었다.</b>${G.judgeChallenge(st.raw, { market: saved.bet.market, id: saved.bet.id, week: op.week }) ? '' : ` 결과는 ${esc(addDays(op.week, 7))} 회차 측정 뒤 공개.`}</p>
       ${vs ? vsLine(saved) : G.judgeChallenge(st.raw, { market: saved.bet.market, id: saved.bet.id, week: op.week }) ? opPastLine(saved) : ''}
-      <div class="op-acts"><button class="big" data-act="opShare">커피 내기 링크 보내기</button>
+      <div class="op-acts"><button class="big" data-act="opShare">친구에게 내기 링크 보내기</button>
       <button data-act="opCal">결과 나오는 날 달력에 넣기</button>
       <button data-act="opPlay">상금 ${won(saved.reward)} 들고 본편 시작 ▶</button></div>
       ${past}<p class="dim">${esc(op.week)} 측정 GenRank 데이터 · AI 추천 점수는 품질·판매 순위가 아닙니다</p></div>`;
