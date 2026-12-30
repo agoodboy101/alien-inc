@@ -1,6 +1,6 @@
 {
- "created": "2026-12-21T14:13:53.717Z",
- "latestWeek": "2026-12-20",
+ "created": "2026-12-30T08:01:03.999Z",
+ "latestWeek": "2026-12-27",
  "files": {
   "path=%2Fcategories%2Fservices-restaurant-brands%2Fhistory&language=ko&weeks=26&top=12": "b22606f23f1059e616e806f3d2489ec3",
   "path=%2Fcategories%2Fservices-restaurant-brands%2Fquestions&language=ko&limit=20": "10eb6cb5dbcbadd242af3e3e895c2b73",
@@ -14,6 +14,7 @@
   "path=%2Fquestions%2Frestaurant-brands-best-general%2Fresults&language=ko&week=2026-12-06": "954f7bc0290d6733f47cd834cbcfe05d",
   "path=%2Fquestions%2Frestaurant-brands-best-general%2Fresults&language=ko&week=2026-12-13": "f0c8faea7445b20e82032729c3760dce",
   "path=%2Fquestions%2Frestaurant-brands-best-general%2Fresults&language=ko&week=2026-12-20": "61dda8906b50dc2e569dc6196d25ac34",
+  "path=%2Fquestions%2Frestaurant-brands-best-general%2Fresults&language=ko&week=2026-12-27": "ad512f1628243d8a9df7b39fcbbf2f76",
   "path=%2Fquestions%2Frestaurant-brands-best-general-3%2Fhistory&language=ko&weeks=26": "5bc970391352daef02065aaf49a314f1",
   "path=%2Fquestions%2Frestaurant-brands-best-general-3%2Fresults&language=ko&week=2026-10-25": "4cea0a0cbb93545f61bde9324ce1b0f7",
   "path=%2Fquestions%2Frestaurant-brands-best-general-3%2Fresults&language=ko&week=2026-11-01": "7f1aa542af9095807c8346c7de922e9d",
@@ -24,6 +25,7 @@
   "path=%2Fquestions%2Frestaurant-brands-best-general-3%2Fresults&language=ko&week=2026-12-06": "343a135ba228069a29f68061a8720f36",
   "path=%2Fquestions%2Frestaurant-brands-best-general-3%2Fresults&language=ko&week=2026-12-13": "53e60a8a32772e2b721bd0e61d628c00",
   "path=%2Fquestions%2Frestaurant-brands-best-general-3%2Fresults&language=ko&week=2026-12-20": "fae41610f7e66a645b79faaf5704a13a",
+  "path=%2Fquestions%2Frestaurant-brands-best-general-3%2Fresults&language=ko&week=2026-12-27": "ad4d483eddfd97f4d4fe28e93c70d74f",
   "path=%2Fquestions%2Frestaurant-brands-best-general-4%2Fhistory&language=ko&weeks=26": "1645dd59f3720895e66ef5e2decb2f41",
   "path=%2Fquestions%2Frestaurant-brands-best-general-4%2Fresults&language=ko&week=2026-10-25": "0c3f59124e732d185175a021459226e5",
   "path=%2Fquestions%2Frestaurant-brands-best-general-4%2Fresults&language=ko&week=2026-11-01": "6e89ab867dbbfd4b8bd0607dfa61e0fb",
@@ -34,6 +36,7 @@
   "path=%2Fquestions%2Frestaurant-brands-best-general-4%2Fresults&language=ko&week=2026-12-06": "b004c7b55282dcd04dab51d11f834e31",
   "path=%2Fquestions%2Frestaurant-brands-best-general-4%2Fresults&language=ko&week=2026-12-13": "87bb1ca66bdb84950d82f8ac964d1591",
   "path=%2Fquestions%2Frestaurant-brands-best-general-4%2Fresults&language=ko&week=2026-12-20": "3e0a52ee2609e31298953db8f6417bdd",
+  "path=%2Fquestions%2Frestaurant-brands-best-general-4%2Fresults&language=ko&week=2026-12-27": "33af0cdc608e257a28292033f5f8f7c3",
   "path=%2Fcategories%2Fplaces-cafes%2Fhistory&language=ko&weeks=26&top=12": "b72593a3bd2103ac5e5eede9845418e4",
   "path=%2Fcategories%2Fplaces-cafes%2Fquestions&language=ko&limit=20": "ce9d2702faa776d82048ebdfde789a8e",
   "path=%2Fquestions%2Fcafes-best-general%2Fhistory&language=ko&weeks=26": "69d410b54edc129afd66f1ea3c2b93cf",
@@ -46,6 +49,7 @@
   "path=%2Fquestions%2Fcafes-best-general%2Fresults&language=ko&week=2026-12-06": "004ec23ad466c5340f5e4aa635cd2a95",
   "path=%2Fquestions%2Fcafes-best-general%2Fresults&language=ko&week=2026-12-13": "9174ab3937f5cb673b78d928e8b2b4e2",
   "path=%2Fquestions%2Fcafes-best-general%2Fresults&language=ko&week=2026-12-20": "46e03cc88d072ad7dc48ebae41ada3fb",
+  "path=%2Fquestions%2Fcafes-best-general%2Fresults&language=ko&week=2026-12-27": "ed8c328c0888f3fcf79029a2f9f87b94",
   "path=%2Fquestions%2Fcafes-best-general-5%2Fhistory&language=ko&weeks=26": "398fa336c2cc85426cd6bfcb5cd8e169",
   "path=%2Fquestions%2Fcafes-best-general-5%2Fresults&language=ko&week=2026-10-25": "a35f0842af55cc816a451a82de33ee2e",
   "path=%2Fquestions%2Fcafes-best-general-5%2Fresults&language=ko&week=2026-11-01": "17893a09ac400e55f8f35e0f2e3162c1",
@@ -56,6 +60,7 @@
   "path=%2Fquestions%2Fcafes-best-general-5%2Fresults&language=ko&week=2026-12-06": "2302bb76fab72784e020f9b6c6b70c47",
   "path=%2Fquestions%2Fcafes-best-general-5%2Fresults&language=ko&week=2026-12-13": "e35fdab8d6bb4a896112008d56ee00e3",
   "path=%2Fquestions%2Fcafes-best-general-5%2Fresults&language=ko&week=2026-12-20": "b8b36b47db2abad9ae397e0fe4792571",
+  "path=%2Fquestions%2Fcafes-best-general-5%2Fresults&language=ko&week=2026-12-27": "cd1e6ecb44b2a32dfc39c18f01c250d3",
   "path=%2Fquestions%2Fcafes-transactional-general%2Fhistory&language=ko&weeks=26": "d2547fb2100037c08b12c29e3e5a51f4",
   "path=%2Fquestions%2Fcafes-transactional-general%2Fresults&language=ko&week=2026-10-25": "13ea46aedbe0f07a9803181f5170ac25",
   "path=%2Fquestions%2Fcafes-transactional-general%2Fresults&language=ko&week=2026-11-01": "87450cef74f82f5287c58a70ad789ad6",
@@ -66,6 +71,7 @@
   "path=%2Fquestions%2Fcafes-transactional-general%2Fresults&language=ko&week=2026-12-06": "a3dcf754cd5d4f97581195241be8e37a",
   "path=%2Fquestions%2Fcafes-transactional-general%2Fresults&language=ko&week=2026-12-13": "6414f46e566e492a59e79f11c74c61bc",
   "path=%2Fquestions%2Fcafes-transactional-general%2Fresults&language=ko&week=2026-12-20": "f525066e7e578ba7d2a237ad5047db25",
+  "path=%2Fquestions%2Fcafes-transactional-general%2Fresults&language=ko&week=2026-12-27": "fd20700143b4187472c48194ae0db2c7",
   "path=%2Fcategories%2Fsoftware-ai-assistants%2Fhistory&language=ko&weeks=26&top=12": "f71a9e8202885c82e1a8175e319e8805",
   "path=%2Fcategories%2Fsoftware-ai-assistants%2Fquestions&language=ko&limit=20": "3d911ee5f5527b4c1dad712b67079f2d",
   "path=%2Fquestions%2Fai-assistants-best-general-2%2Fhistory&language=ko&weeks=26": "a83bf210a8d4f7ee8ae68116c4a17fb1",
@@ -78,6 +84,7 @@
   "path=%2Fquestions%2Fai-assistants-best-general-2%2Fresults&language=ko&week=2026-12-06": "576e0c32962d11e2e1229e42f49e0651",
   "path=%2Fquestions%2Fai-assistants-best-general-2%2Fresults&language=ko&week=2026-12-13": "e133f0c3d05bbff0c7d4303fcea0613d",
   "path=%2Fquestions%2Fai-assistants-best-general-2%2Fresults&language=ko&week=2026-12-20": "97ac68254fbf69f3b665b5d5b2969a32",
+  "path=%2Fquestions%2Fai-assistants-best-general-2%2Fresults&language=ko&week=2026-12-27": "f583b12c2d74157d2dba2bd62286e82c",
   "path=%2Fquestions%2Fai-assistants-best-general%2Fhistory&language=ko&weeks=26": "e779e266468e798ec15b4dd232d648e0",
   "path=%2Fquestions%2Fai-assistants-best-general%2Fresults&language=ko&week=2026-10-25": "8b46532542e1687f6a819a8b23e15855",
   "path=%2Fquestions%2Fai-assistants-best-general%2Fresults&language=ko&week=2026-11-01": "9f4efb527daf834a12ea5f087ad6cf24",
@@ -88,6 +95,7 @@
   "path=%2Fquestions%2Fai-assistants-best-general%2Fresults&language=ko&week=2026-12-06": "8f04b8b09a97e2c40bb401e569b55403",
   "path=%2Fquestions%2Fai-assistants-best-general%2Fresults&language=ko&week=2026-12-13": "56d6e5b7998706e1fe615ddd5a96c34d",
   "path=%2Fquestions%2Fai-assistants-best-general%2Fresults&language=ko&week=2026-12-20": "5b7e69661283e3f6301d07378d01719e",
+  "path=%2Fquestions%2Fai-assistants-best-general%2Fresults&language=ko&week=2026-12-27": "0cc02cc8f0c4f34fe167f3bc6ef9d10c",
   "path=%2Fquestions%2Fai-assistants-best-general-4%2Fhistory&language=ko&weeks=26": "67949d28b80a0af652f32a096deebcbb",
   "path=%2Fquestions%2Fai-assistants-best-general-4%2Fresults&language=ko&week=2026-10-25": "2c5ce49a3afb79ccf3767cc35a91e6b1",
   "path=%2Fquestions%2Fai-assistants-best-general-4%2Fresults&language=ko&week=2026-11-01": "1c78178780fc32c829241e1be4d3c668",
@@ -97,6 +105,7 @@
   "path=%2Fquestions%2Fai-assistants-best-general-4%2Fresults&language=ko&week=2026-11-29": "b44a5035cfbcb14fdf56af7f873da21d",
   "path=%2Fquestions%2Fai-assistants-best-general-4%2Fresults&language=ko&week=2026-12-06": "3b1f81aca6233a42cbeb491f51cdd746",
   "path=%2Fquestions%2Fai-assistants-best-general-4%2Fresults&language=ko&week=2026-12-13": "eb5c69da6d2f771a3e815c596dd604d9",
-  "path=%2Fquestions%2Fai-assistants-best-general-4%2Fresults&language=ko&week=2026-12-20": "0cf764d0e3c7fa7a31ef5b4113009e69"
+  "path=%2Fquestions%2Fai-assistants-best-general-4%2Fresults&language=ko&week=2026-12-20": "0cf764d0e3c7fa7a31ef5b4113009e69",
+  "path=%2Fquestions%2Fai-assistants-best-general-4%2Fresults&language=ko&week=2026-12-27": "503372ca06039c40b37477ab41db7044"
  }
 }
